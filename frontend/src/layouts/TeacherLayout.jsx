@@ -34,7 +34,7 @@ export function TeacherLayout() {
   const isReviewStep = /^\/experiments\/[^/]+\/review$/.test(pathname);
   const isRunStatus = /^\/runs\/[^/]+$/.test(pathname);
   const isLearnerReport = /^\/runs\/[^/]+\/learners(?:\/[^/]+)?\/?$/.test(pathname);
-  const isReportPage = /^\/runs\/[^/]+\/(?:results|comparison|recommendations)\/?$/.test(pathname);
+  const isReportPage = /^\/runs\/[^/]+\/(?:results|comparison|recommendations|insights(?:\/[^/]+)?)\/?$/.test(pathname);
   const isReport = isReportPage || isLearnerReport;
   const isExperimentFlow = isConceptStep || isExplanationStep || isLearnerStep || isReviewStep;
   const isExperimentJourney = /^\/experiments\/(?:new|[^/]+(?:\/edit|\/explanations|\/learners|\/review)?)$/.test(pathname);

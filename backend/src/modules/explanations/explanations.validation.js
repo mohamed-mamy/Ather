@@ -84,6 +84,30 @@ export const updateExplanationSchema = z
   })
   .strict();
 
+export const createRevisionSchema = z
+  .object({
+    title: titleField.optional(),
+    content: contentField,
+    examples: z
+      .array(listItemField('Example'), {
+        invalid_type_error: 'Examples must be an array of strings.',
+      })
+      .optional(),
+    analogies: z
+      .array(listItemField('Analogy'), {
+        invalid_type_error: 'Analogies must be an array of strings.',
+      })
+      .optional(),
+    teachingMethod: teachingMethodField.optional(),
+    sourceRunId: objectIdString.optional(),
+    changeSummary: z
+      .string({ invalid_type_error: 'Change summary must be a string.' })
+      .trim()
+      .max(2000, 'Change summary must be at most 2000 characters.')
+      .optional(),
+  })
+  .strict();
+
 export function createListExplanationsQuerySchema({ defaultLimit = 20, maxLimit = 100 } = {}) {
   return z
     .object({

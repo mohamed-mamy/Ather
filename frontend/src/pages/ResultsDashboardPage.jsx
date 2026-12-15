@@ -94,5 +94,5 @@ export function ResultsDashboardPage({ section }) {
     return <Skeleton className="h-80 w-full rounded-2xl" />;
   }
 
-  return <ReportShell key={runId} report={state.report} section={section} learnerId={learnerId} />;
+  return <ReportShell key={runId} runId={runId} report={state.report} section={section} learnerId={learnerId} />;
 }

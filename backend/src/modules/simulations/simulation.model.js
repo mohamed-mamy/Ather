@@ -12,6 +12,7 @@ const generationMetadataSchema = new mongoose.Schema(
     provider: { type: String, default: '' },
     model: { type: String, default: '' },
     promptVersion: { type: String, default: '' },
+    language: { type: String, default: null }, // V2: experiment language the content was generated in
     generationSettings: { type: mongoose.Schema.Types.Mixed, default: {} },
     usage: {
       promptTokens: { type: Number, default: null },

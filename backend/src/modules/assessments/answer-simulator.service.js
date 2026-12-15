@@ -1,9 +1,10 @@
+import { resolveExperimentLanguage } from '../../shared/language/language.js';
 import { aiProviderError, invalidStateError, toSafeRunFailure } from '../../shared/errors/app-error.js';
 import { SimulationModel } from '../simulations/simulation.model.js';
 import { AssessmentModel } from './assessment.model.js';
 import { learnerAnswersOutputSchema } from './assessment.schemas.js';
 
-export const ANSWER_SIMULATION_PROMPT_VERSION = 'stage5-constrained-answers-v1';
+export const ANSWER_SIMULATION_PROMPT_VERSION = 'stage5-constrained-answers-v3';
 const ANSWER_SIMULATION_TEMPERATURE = 0.25;
 
 function buildStage5Prompts({ experimentSnapshot, learnerSnapshot, simulation, questions }) {
@@ -49,7 +50,12 @@ function buildStage5Prompts({ experimentSnapshot, learnerSnapshot, simulation, q
       learningProcess: simulation.learningProcess ?? [],
       understoodConcepts: simulation.understoodConcepts ?? [],
       misunderstoodConcepts: simulation.misunderstoodConcepts ?? [],
-      misconceptions: simulation.misconceptions ?? [],
+      // triggerInExplanation quotes the explanation verbatim (X-Ray metadata). It is withheld here so
+      // Stage 5 answers stay constrained to the learner's simulated state, not the explanation text.
+      misconceptions: (simulation.misconceptions ?? []).map((m) => ({
+        concept: m?.concept ?? '',
+        description: m?.description ?? '',
+      })),
       errorsMade: simulation.simulationOutput?.errorsMade ?? [],
       keyIdeaUnderstanding: simulation.simulationOutput?.keyIdeaUnderstanding ?? [],
       ideaConnections: simulation.simulationOutput?.ideaConnections ?? '',
@@ -153,6 +159,7 @@ export function createAnswerSimulatorService({ aiProvider, config, logger }) {
       try {
         const { data, metadata } = await aiProvider.generateStructured({
           operation: 'learner_answer_simulation',
+          language: resolveExperimentLanguage(run.experimentSnapshot),
           systemPrompt,
           userPrompt,
           schema: learnerAnswersOutputSchema,

@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { isValidObjectId } from '../../shared/validation/object-id.js';
 import { EXPERIMENT_STATUSES } from './experiment.model.js';
+import { SUPPORTED_LANGUAGES } from '../../shared/language/language.js';
+
+const languageField = z.enum(SUPPORTED_LANGUAGES, {
+  errorMap: () => ({ message: 'Language must be "ar" or "en".' }),
+});
 
 const objectIdString = z
   .string({ invalid_type_error: 'Identifier must be a string.' })
@@ -61,6 +66,7 @@ export const createExperimentSchema = z
         invalid_type_error: 'Selected learners must be an array of identifiers.',
       })
       .default([]),
+    language: languageField.optional(),
   })
   .strict();
 
@@ -87,6 +93,7 @@ export const updateExperimentSchema = z
         invalid_type_error: 'Selected learners must be an array of identifiers.',
       })
       .optional(),
+    language: languageField.optional(),
   })
   .strict();
 

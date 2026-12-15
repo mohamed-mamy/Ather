@@ -88,5 +88,13 @@ export function createExperimentsRouter({
     runsController.startRun
   );
 
+  // V2 additive read: owned run history for an experiment (newest first)
+  router.get(
+    '/:experimentId/runs',
+    authenticate,
+    validateRequest({ params: experimentIdParamSchema }),
+    runsController.listByExperiment
+  );
+
   return router;
 }

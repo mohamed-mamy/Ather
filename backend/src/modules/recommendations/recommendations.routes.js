@@ -4,6 +4,8 @@ import {
   improveExplanationRequestSchema,
   suggestExplanationRequestSchema,
 } from './recommendation.schemas.js';
+import { xraySuggestionRequestSchema } from '../xray/xray.schemas.js';
+import { translateRequestSchema } from '../translation/translation.schemas.js';
 
 export function createAiRouter({ recommendationsController, authenticate, aiRateLimiter }) {
   const router = Router();
@@ -23,6 +25,26 @@ export function createAiRouter({ recommendationsController, authenticate, aiRate
     validateRequest({ body: improveExplanationRequestSchema }),
     recommendationsController.improveExplanation
   );
+
+  if (recommendationsController.xraySuggestion) {
+    router.post(
+      '/xray-suggestion',
+      authenticate,
+      aiRateLimiter,
+      validateRequest({ body: xraySuggestionRequestSchema }),
+      recommendationsController.xraySuggestion
+    );
+  }
+
+  if (recommendationsController.translate) {
+    router.post(
+      '/translate',
+      authenticate,
+      aiRateLimiter,
+      validateRequest({ body: translateRequestSchema }),
+      recommendationsController.translate
+    );
+  }
 
   return router;
 }

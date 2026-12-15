@@ -1,3 +1,4 @@
+import { resolveExperimentLanguage } from '../../shared/language/language.js';
 import mongoose from 'mongoose';
 import { invalidStateError } from '../../shared/errors/app-error.js';
 import { ExperimentRunModel } from '../runs/experiment-run.model.js';
@@ -12,7 +13,7 @@ import {
   assessmentGenerationOutputSchema,
 } from './assessment.schemas.js';
 
-export const ASSESSMENT_GENERATION_PROMPT_VERSION = 'stage4-assessment-generation-v2';
+export const ASSESSMENT_GENERATION_PROMPT_VERSION = 'stage4-assessment-generation-v3';
 const ASSESSMENT_GENERATION_TEMPERATURE = 0.2;
 
 function buildStage4Prompts(experimentSnapshot, explanationSnapshots, conceptAnalysis) {
@@ -205,6 +206,7 @@ export function createAssessmentGeneratorService({ aiProvider, config, logger })
 
       const { data, metadata } = await aiProvider.generateStructured({
         operation: 'assessment_generation',
+        language: resolveExperimentLanguage(run.experimentSnapshot),
         systemPrompt,
         userPrompt,
         schema: assessmentGenerationOutputSchema,

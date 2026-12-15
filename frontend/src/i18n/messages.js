@@ -1,3 +1,5 @@
+import { v2Messages } from './v2.messages.js';
+
 export const messages = {
   ar: {
     brand: 'أثر',
@@ -187,7 +189,7 @@ export const messages = {
         'حدّد المفهوم الدراسي وأهداف التعلم والمتطلبات السابقة. تُحفظ التجربة كمسودة يمكنك استئنافها في أي وقت.',
       stepProgress: 'خطوات إعداد التجربة',
       steps: ['المفهوم', 'الشروحات', 'المتعلمون', 'المراجعة'],
-      saveDraft: 'حفظ الشرح',
+      saveDraft: 'حفظ كمسودة',
       nextExplanations: 'التالي: إضافة الشروحات',
       createSubmit: 'حفظ كمسودة والمتابعة',
       createSubmitting: 'جارٍ حفظ التجربة...',
@@ -783,7 +785,7 @@ export const messages = {
       createSubtitle: 'Start with the idea learners should understand.',
       stepProgress: 'Experiment setup steps',
       steps: ['Concept', 'Explanations', 'Learners', 'Review'],
-      saveDraft: 'Save explanation',
+      saveDraft: 'Save draft',
       nextExplanations: 'Next: Add explanations',
       createSubmit: 'Save draft & continue',
       createSubmitting: 'Saving experiment...',
@@ -1205,3 +1207,6 @@ export const messages = {
     },
   },
 };
+
+messages.ar.v2 = v2Messages.ar;
+messages.en.v2 = v2Messages.en;

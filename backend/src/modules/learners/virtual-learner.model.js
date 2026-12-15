@@ -49,6 +49,12 @@ const virtualLearnerSchema = new mongoose.Schema(
       default: '',
       trim: true,
     },
+    // V2: localized profile text. The base fields are English; translations.ar holds the
+    // Arabic version of the same profile (same learner, same traits).
+    translations: {
+      type: mongoose.Schema.Types.Mixed,
+      default: () => ({}),
+    },
     isActive: {
       type: Boolean,
       default: true,

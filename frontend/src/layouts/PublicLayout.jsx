@@ -27,6 +27,7 @@ export function PublicLayout() {
             <nav className="landing-nav" aria-label="Primary">
               <a href="#how-it-works">{isArabic ? 'كيف يعمل' : 'How it works'}</a>
               <a href="#about-ather">{isArabic ? 'عن أثر' : 'About Ather'}</a>
+              <Link to="/demo">{isArabic ? 'العرض التجريبي' : 'Instant demo'}</Link>
             </nav>
             <div className="landing-account-nav">
               <button type="button" onClick={toggleLocale} aria-label={t.langSwitchAria} className="landing-language">

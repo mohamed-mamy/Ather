@@ -23,6 +23,17 @@ export const explanationsApi = {
     await httpClient.delete(`/explanations/${explanationId}`);
   },
 
+  async createRevision(explanationId, payload) {
+    // V2: new linked version; the source explanation is never modified
+    const res = await httpClient.post(`/explanations/${explanationId}/revisions`, payload);
+    return res.data.data;
+  },
+
+  async history(explanationId) {
+    const res = await httpClient.get(`/explanations/${explanationId}/history`);
+    return res.data.data;
+  },
+
   async duplicate(explanationId) {
     const res = await httpClient.post(`/explanations/${explanationId}/duplicate`);
     return res.data.data;

@@ -1,8 +1,9 @@
+import { resolveExperimentLanguage } from '../../shared/language/language.js';
 import { aiProviderError, invalidStateError, toSafeRunFailure } from '../../shared/errors/app-error.js';
 import { AssessmentModel } from './assessment.model.js';
 import { assessmentGradingOutputSchema, gradingJsonSchema } from './assessment.schemas.js';
 
-export const ASSESSMENT_GRADING_PROMPT_VERSION = 'stage6-rubric-grading-v2';
+export const ASSESSMENT_GRADING_PROMPT_VERSION = 'stage6-rubric-grading-v3';
 const ASSESSMENT_GRADING_TEMPERATURE = 0.15;
 
 function buildStage6Prompts({ experimentSnapshot, assessment }) {
@@ -125,6 +126,7 @@ export function createAssessmentGraderService({ aiProvider, config, logger }) {
       try {
         const { data, metadata } = await aiProvider.generateStructured({
           operation: 'assessment_grading',
+          language: resolveExperimentLanguage(run.experimentSnapshot),
           systemPrompt,
           userPrompt,
           schema: assessmentGradingOutputSchema,

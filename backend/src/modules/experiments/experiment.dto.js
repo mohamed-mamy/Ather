@@ -1,3 +1,5 @@
+import { resolveExperimentLanguage } from '../../shared/language/language.js';
+
 export function toExperimentDto(experiment) {
   return {
     id: String(experiment._id ?? experiment.id),
@@ -13,6 +15,7 @@ export function toExperimentDto(experiment) {
     selectedLearners: Array.isArray(experiment.selectedLearners)
       ? experiment.selectedLearners.map((id) => String(id))
       : [],
+    language: resolveExperimentLanguage(experiment),
     status: experiment.status,
     explanationCount: typeof experiment.explanationCount === 'number' ? experiment.explanationCount : 0,
     createdAt: new Date(experiment.createdAt).toISOString(),

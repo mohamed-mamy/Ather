@@ -1,10 +1,11 @@
+import { resolveExperimentLanguage } from '../../shared/language/language.js';
 import { notFoundError } from '../../shared/errors/app-error.js';
 import { findOwnedExperimentOrThrow } from '../experiments/ownership.js';
 import { ExplanationModel } from '../explanations/explanation.model.js';
 import { explanationProposalOutputSchema } from './recommendation.schemas.js';
 
-const SUGGEST_PROMPT_VERSION = 'ai-suggest-explanation-v1';
-const IMPROVE_PROMPT_VERSION = 'ai-improve-explanation-v1';
+const SUGGEST_PROMPT_VERSION = 'ai-suggest-explanation-v2';
+const IMPROVE_PROMPT_VERSION = 'ai-improve-explanation-v2';
 const PROPOSAL_TEMPERATURE = 0.4;
 
 function buildSuggestPrompts({ experiment, learningObjectives, instruction }) {
@@ -90,6 +91,7 @@ export function createRecommendationsService({ aiProvider, config, logger }) {
 
       const { data, metadata } = await aiProvider.generateStructured({
         operation: 'suggest_explanation',
+        language: resolveExperimentLanguage(experiment),
         systemPrompt,
         userPrompt,
         schema: explanationProposalOutputSchema,
@@ -117,6 +119,7 @@ export function createRecommendationsService({ aiProvider, config, logger }) {
       });
 
       return {
+        language: resolveExperimentLanguage(experiment),
         proposal: {
           title: data.title,
           content: data.content,
@@ -148,6 +151,7 @@ export function createRecommendationsService({ aiProvider, config, logger }) {
 
       const { data, metadata } = await aiProvider.generateStructured({
         operation: 'improve_explanation',
+        language: resolveExperimentLanguage(experiment),
         systemPrompt,
         userPrompt,
         schema: explanationProposalOutputSchema,
@@ -177,6 +181,7 @@ export function createRecommendationsService({ aiProvider, config, logger }) {
       });
 
       return {
+        language: resolveExperimentLanguage(experiment),
         proposal: {
           title: data.title,
           content: data.content,

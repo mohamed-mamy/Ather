@@ -6,6 +6,7 @@ import { explanationsApi } from '../api/explanations.api.js';
 import { mapApiErrorMessage } from '../api/client.js';
 import { AlertBanner } from '../components/AlertBanner.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
+import { GeneratedText } from '../components/v2/ContentLanguage.jsx';
 
 export function Recommendations({ report }) {
   const { t } = useLocale();
@@ -177,14 +178,14 @@ export function Recommendations({ report }) {
               <span className="recommendation-number">{String(idx + 1).padStart(2, '0')}</span>
               <div className="recommendation-card-heading">
                 {rec.explanationTitle ? <p>{rec.explanationTitle}</p> : null}
-                <h2>{rec.title}</h2>
+                <h2 dir="auto"><GeneratedText text={rec.title} /></h2>
                 <span>
                   {priorityLabel(rec.priority)}
                 </span>
               </div>
 
-              <p className="recommendation-action">{rec.action}</p>
-              <p className="recommendation-rationale">{rec.rationale}</p>
+              <p className="recommendation-action" dir="auto"><GeneratedText text={rec.action} /></p>
+              <p className="recommendation-rationale" dir="auto"><GeneratedText text={rec.rationale} /></p>
 
               {rec.targetLearnerProfiles?.length > 0 ? (
                 <p className="recommendation-target">

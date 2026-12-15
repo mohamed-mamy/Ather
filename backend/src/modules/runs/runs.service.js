@@ -1,3 +1,5 @@
+import { resolveExperimentLanguage } from '../../shared/language/language.js';
+import { localizeLearner } from '../learners/learner.dto.js';
 import {
   duplicateRunRequestError,
   invalidStateError,
@@ -8,8 +10,44 @@ import { ExperimentModel } from '../experiments/experiment.model.js';
 import { findOwnedExperimentOrThrow } from '../experiments/ownership.js';
 import { ExplanationModel } from '../explanations/explanation.model.js';
 import { VirtualLearnerModel } from '../learners/virtual-learner.model.js';
+import { SimulationModel } from '../simulations/simulation.model.js';
+import { AssessmentModel } from '../assessments/assessment.model.js';
 import { ACTIVE_RUN_RECORD_STATUSES, ExperimentRunModel } from './experiment-run.model.js';
-import { toRunDto } from './run.dto.js';
+import { toRunDto, toRunSummaryDto } from './run.dto.js';
+
+/**
+ * Real execution counts read from persisted Simulations/Assessments records.
+ * Never a percentage estimate: totals are explanations x learners from the immutable run snapshot.
+ */
+async function loadExecutionProgress(run) {
+  const total =
+    (run.explanationSnapshots?.length ?? 0) * (run.learnerSnapshots?.length ?? 0);
+  const [simCounts, assessCounts] = await Promise.all([
+    SimulationModel.aggregate([
+      { $match: { experimentRunId: run._id } },
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]),
+    AssessmentModel.aggregate([
+      { $match: { experimentRunId: run._id } },
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]),
+  ]);
+  const countOf = (rows, status) => rows.find((row) => row._id === status)?.count ?? 0;
+  return {
+    pairsTotal: total,
+    simulations: {
+      completed: countOf(simCounts, 'Completed'),
+      failed: countOf(simCounts, 'Failed'),
+      total,
+    },
+    assessments: {
+      completed: countOf(assessCounts, 'Completed'),
+      failed: countOf(assessCounts, 'Failed'),
+      total,
+    },
+    reportReady: Boolean(run.stageCheckpoints?.analyzingCompletedAt),
+  };
+}
 
 function buildExperimentSnapshot(experiment) {
   return {
@@ -20,6 +58,8 @@ function buildExperimentSnapshot(experiment) {
     description: experiment.description ?? '',
     learningObjectives: [...(experiment.learningObjectives ?? [])],
     prerequisites: [...(experiment.prerequisites ?? [])],
+    // V2: frozen with the run so every stage and every re-read uses the same language.
+    language: resolveExperimentLanguage(experiment),
   };
 }
 
@@ -36,8 +76,9 @@ function buildExplanationSnapshots(explanations) {
   }));
 }
 
-function buildLearnerSnapshots(orderedLearners) {
-  return orderedLearners.map((learner) => ({
+function buildLearnerSnapshots(orderedLearners, language) {
+  // Learner profiles are snapshotted in the experiment language (same traits, translated text).
+  return orderedLearners.map((source) => localizeLearner(source, language)).map((learner) => ({
     learnerId: learner._id,
     name: learner.name,
     avatar: learner.avatar ?? '',
@@ -114,7 +155,7 @@ export function createRunsService({ runJobQueue }) {
           runNumber: nextRunNumber,
           experimentSnapshot: buildExperimentSnapshot(experiment),
           explanationSnapshots: buildExplanationSnapshots(explanations),
-          learnerSnapshots: buildLearnerSnapshots(orderedLearners),
+          learnerSnapshots: buildLearnerSnapshots(orderedLearners, resolveExperimentLanguage(experiment)),
           status: 'Ready',
           currentStage: 'Ready',
           startedAt,
@@ -162,7 +203,25 @@ export function createRunsService({ runJobQueue }) {
         userId,
       });
 
-      return toRunDto(run);
+      return {
+        ...toRunDto(run),
+        executionProgress: await loadExecutionProgress(run),
+      };
+    },
+
+    /**
+     * GET /experiments/:experimentId/runs — owned run history (newest first) for
+     * reopening saved experiments and selecting Impact comparisons. Zero AI calls.
+     */
+    async listExperimentRuns(userId, experimentId) {
+      const experiment = await findOwnedExperimentOrThrow({ experimentId, userId });
+      const runs = await ExperimentRunModel.find({ experimentId: experiment._id })
+        .sort({ runNumber: -1 })
+        .select(
+          'experimentId runNumber status currentStage startedAt completedAt errorDetails explanationSnapshots learnerSnapshots'
+        )
+        .lean();
+      return runs.map(toRunSummaryDto);
     },
 
     async retryRun(userId, runId) {

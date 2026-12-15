@@ -27,6 +27,8 @@ const experimentSnapshotSchema = new mongoose.Schema(
     description: { type: String, default: '' },
     learningObjectives: { type: [String], default: [] },
     prerequisites: { type: [String], default: [] },
+    // V2: 'ar' | 'en'. Absent on runs created before V2 (resolved from content on read).
+    language: { type: String, default: undefined },
   },
   { _id: false }
 );
@@ -89,6 +91,7 @@ const conceptAnalysisSchema = new mongoose.Schema(
       provider: { type: String, default: '' },
       model: { type: String, default: '' },
       promptVersion: { type: String, default: '' },
+      language: { type: String, default: null }, // V2: experiment language the content was generated in
       generationSettings: { type: mongoose.Schema.Types.Mixed, default: {} },
       usage: {
         promptTokens: { type: Number, default: null },
@@ -136,6 +139,7 @@ const assessmentBlueprintsSchema = new mongoose.Schema(
       provider: { type: String, default: '' },
       model: { type: String, default: '' },
       promptVersion: { type: String, default: '' },
+      language: { type: String, default: null }, // V2: experiment language the content was generated in
       generationSettings: { type: mongoose.Schema.Types.Mixed, default: {} },
       usage: {
         promptTokens: { type: Number, default: null },

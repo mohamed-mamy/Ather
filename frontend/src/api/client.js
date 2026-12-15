@@ -29,6 +29,12 @@ export const httpClient = axios.create({
 });
 
 httpClient.interceptors.request.use((config) => {
+  // UI language (set by LocaleProvider on <html lang>). The API uses it only to localise
+  // catalogue data such as virtual learner profiles, never an experiment's generated content.
+  if (typeof document !== 'undefined' && document.documentElement?.lang) {
+    config.headers = config.headers ?? {};
+    config.headers['Accept-Language'] = document.documentElement.lang === 'ar' ? 'ar' : 'en';
+  }
   if (config.skipAuth !== true) {
     const credential = getStoredCredential();
     if (credential) {

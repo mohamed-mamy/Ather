@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -24,7 +24,9 @@ import { NotFoundPage } from './NotFoundPage.jsx';
 export function LearnerSelectionPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { t, dir } = useLocale();
+  const { t, dir, locale } = useLocale();
+  const tRef = useRef(t);
+  tRef.current = t;
   const BackIcon = dir === 'rtl' ? ArrowRight : ArrowLeft;
   const NextIcon = dir === 'rtl' ? ArrowLeft : ArrowRight;
 
@@ -68,14 +70,28 @@ export function LearnerSelectionPage() {
         setLoadStatus('not_found');
         return;
       }
-      setLoadError(mapApiErrorMessage(error, t));
+      setLoadError(mapApiErrorMessage(error, tRef.current));
       setLoadStatus('error');
     }
-  }, [id, t]);
+  }, [id]);
 
   useEffect(() => {
     loadInitial();
   }, [loadInitial]);
+
+  // Language switch: refetch the localized profile text only. The unsaved selection and the
+  // search are kept (profiles keep their ids across languages).
+  const loadedLocaleRef = useRef(locale);
+  useEffect(() => {
+    if (loadedLocaleRef.current === locale) return;
+    loadedLocaleRef.current = locale;
+    let cancelled = false;
+    learnersApi
+      .list({ page: 1, limit: 100, ...(appliedSearch ? { search: appliedSearch } : {}) })
+      .then((res) => { if (!cancelled) setLearners(res.items); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [locale, appliedSearch]);
 
   async function runSearch(queryText) {
     setListLoading(true);

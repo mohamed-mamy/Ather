@@ -18,6 +18,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
+import { fmt } from '../i18n/v2.messages.js';
 import { NotFoundPage } from './NotFoundPage.jsx';
 import { getExperimentDestination } from '../utils/experimentNavigation.js';
 
@@ -138,6 +139,9 @@ export function ExperimentDetailsPage() {
               </div>
               <p className="text-sm text-[#44575a]">
                 {experiment.subject} · {experiment.educationLevel} · {experiment.concept}
+                {experiment.language ? (
+                  <> · <span data-testid="experiment-language">{fmt(t.v2.contentLanguage.badge, { language: t.v2.contentLanguage.names[experiment.language] })}</span></>
+                ) : null}
               </p>
             </>
           ) : null}

@@ -53,6 +53,31 @@ export function createExplanationsController(explanationsService) {
       }
     },
 
+    async createRevision(req, res, next) {
+      try {
+        const revision = await explanationsService.createRevision(
+          req.user.id,
+          req.validatedParams.explanationId,
+          req.validatedBody
+        );
+        return sendSuccess(res, { status: 201, data: revision });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    async history(req, res, next) {
+      try {
+        const history = await explanationsService.getHistory(
+          req.user.id,
+          req.validatedParams.explanationId
+        );
+        return sendSuccess(res, { status: 200, data: history });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
     async duplicate(req, res, next) {
       try {
         const duplicated = await explanationsService.duplicateExplanation(

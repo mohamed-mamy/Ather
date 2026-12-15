@@ -40,6 +40,28 @@ const explanationSchema = new mongoose.Schema(
       default: 1,
       min: 1,
     },
+    // V2 additive lineage (backward compatible: existing documents read as root revision 1)
+    derivedFrom: {
+      type: new mongoose.Schema(
+        {
+          explanationId: { type: mongoose.Schema.Types.ObjectId, required: true },
+          version: { type: Number, default: 1 },
+          runId: { type: mongoose.Schema.Types.ObjectId, default: null },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
+    revision: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
+    changeSummary: {
+      type: String,
+      default: '',
+      trim: true,
+    },
   },
   {
     timestamps: true,
@@ -49,6 +71,7 @@ const explanationSchema = new mongoose.Schema(
 
 explanationSchema.index({ experimentId: 1, sequence: 1, createdAt: 1 });
 explanationSchema.index({ experimentId: 1, createdAt: 1 });
+explanationSchema.index({ 'derivedFrom.explanationId': 1 });
 
 export const ExplanationModel =
   mongoose.models.Explanation || mongoose.model('Explanation', explanationSchema);

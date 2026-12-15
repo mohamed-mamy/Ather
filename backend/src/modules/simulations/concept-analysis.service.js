@@ -1,10 +1,11 @@
+import { resolveExperimentLanguage } from '../../shared/language/language.js';
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { aiProviderError } from '../../shared/errors/app-error.js';
 import { ExperimentRunModel } from '../runs/experiment-run.model.js';
 import { conceptAnalysisOutputSchema } from './simulation.schemas.js';
 
-export const CONCEPT_ANALYSIS_PROMPT_VERSION = 'stage1-concept-analysis-v1';
+export const CONCEPT_ANALYSIS_PROMPT_VERSION = 'stage1-concept-analysis-v2';
 const CONCEPT_ANALYSIS_TEMPERATURE = 0.2;
 
 export function buildConceptAnalysisCacheKey({
@@ -23,6 +24,8 @@ export function buildConceptAnalysisCacheKey({
     temperature,
     maxOutputTokens,
     experiment: {
+      // Analyses are language-specific: never reuse an Arabic analysis for an English run.
+      language: resolveExperimentLanguage(experimentSnapshot),
       subject: experimentSnapshot.subject,
       educationLevel: experimentSnapshot.educationLevel,
       concept: experimentSnapshot.concept,
@@ -207,6 +210,8 @@ export function createConceptAnalysisService({ aiProvider, config, logger }) {
 
       const { data, metadata } = await aiProvider.generateStructured({
         operation: 'concept_analysis',
+        language: resolveExperimentLanguage(run.experimentSnapshot),
+        languageExemptKeys: ['title'],
         systemPrompt,
         userPrompt,
         schema: conceptAnalysisOutputSchema,

@@ -45,14 +45,17 @@ VirtualLearners (*) ── (*) Experiments (selectedLearners references; snapsho
 - **Fields:** `_id`, `name`, `avatar`, `description`, `cognitiveProfile`, `initialKnowledge`, `strengths[]`, `weaknesses[]`, `commonMisconceptions[]`, `learningBehavior`, `responsePatterns`, `isActive`, `createdAt`, `updatedAt`.
 - **Indexes:** `{ isActive: 1, name: 1 }`.
 - **Stability rule:** Core profile fields never mutate during runs or across explanations.
+- **V2 additive:** `translations` (Mixed, default `{}`), e.g. `translations.ar.{name, description, cognitiveProfile, …}`. Read responses are localized by `Accept-Language`; run learner snapshots are frozen in the experiment language.
 
 ### 2.5 `Experiments` (`backend/src/modules/experiments/experiment.model.js`)
 - **Fields:** `_id`, `userId` (ref `User`), `title`, `subject`, `educationLevel`, `concept`, `description`, `learningObjectives[]`, `prerequisites[]`, `selectedLearners[]` (ObjectIds ref `VirtualLearner`), `status` (`Draft` | `Ready` | `Initializing` | `Simulating` | `Assessing` | `Analyzing` | `Completed` | `Failed`), `explanationCount`, `lastRunAt`, `latestRunId` (additive optional), `latestCompletedRunId` (additive optional), `createdAt`, `updatedAt`.
 - **Indexes:** `{ userId: 1, updatedAt: -1 }`, `{ userId: 1, createdAt: -1 }`, `{ userId: 1, status: 1 }`, `{ userId: 1, subject: 1, educationLevel: 1 }`.
+- **V2 additive:** `language` (`ar` | `en`, optional). Experiments created before the field existed have no value; the API infers it from the experiment's text (Arabic vs Latin script) without a migration. Each run freezes it in `experimentSnapshot.language`, and every AI-generated record stores it in `generationMetadata.language`.
 
 ### 2.6 `Explanations` (`backend/src/modules/explanations/explanation.model.js`)
 - **Fields:** `_id`, `experimentId` (ref `Experiment`), `title`, `content`, `examples[]`, `analogies[]`, `teachingMethod`, `sequence`, `version` (auto-incremented on edits), `createdAt`, `updatedAt`.
-- **Indexes:** `{ experimentId: 1, sequence: 1, createdAt: 1 }`, `{ experimentId: 1, createdAt: 1 }`.
+- **Indexes:** `{ experimentId: 1, sequence: 1, createdAt: 1 }`, `{ experimentId: 1, createdAt: 1 }`, V2: `{ 'derivedFrom.explanationId': 1 }`.
+- **V2 additive fields (backward compatible, defaults apply to existing documents without migration):** `revision` (default `1`), `derivedFrom { explanationId, version, runId }` (default `null`), `changeSummary` (default `''`). Set only by `POST /explanations/:id/revisions`; the source document is never modified.
 - **Constraint:** No fixed maximum explanation count per experiment.
 
 ### 2.7 `ExperimentRuns` (`backend/src/modules/runs/experiment-run.model.js`)

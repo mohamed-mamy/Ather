@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertBanner } from './AlertBanner.jsx';
 import { FormField } from './FormField.jsx';
 import { StringListField } from './StringListField.jsx';
@@ -16,8 +16,11 @@ export function ExperimentForm({
   onSubmit,
   onCancel,
   conceptStep = false,
+  onValuesChange,
+  fieldHelp,
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const w = t.v2.wizard;
   const [values, setValues] = useState(() => ({
     title: initialValues?.title ?? '',
     subject: initialValues?.subject ?? '',
@@ -27,11 +30,18 @@ export function ExperimentForm({
     learningObjectives:
       initialValues?.learningObjectives?.length > 0 ? [...initialValues.learningObjectives] : [''],
     prerequisites: initialValues?.prerequisites ? [...initialValues.prerequisites] : [],
+    // Language of everything the AI generates for this experiment. Defaults to the UI language.
+    language: initialValues?.language === 'ar' || initialValues?.language === 'en' ? initialValues.language : locale,
   }));
   const [clientErrors, setClientErrors] = useState({});
   const fieldRefs = useRef({});
 
   const mergedErrors = { ...serverFieldErrors, ...clientErrors };
+  const onValuesChangeRef = useRef(onValuesChange);
+  onValuesChangeRef.current = onValuesChange;
+  useEffect(() => {
+    onValuesChangeRef.current?.(values);
+  }, [values]);
 
   function handleTextChange(event) {
     const { name, value } = event.target;
@@ -116,6 +126,7 @@ export function ExperimentForm({
       description: values.description.trim(),
       learningObjectives: cleanedObjectives,
       prerequisites: cleanedPrerequisites,
+      language: values.language,
     }, { intent: event.nativeEvent.submitter?.value ?? 'save' });
   }
 
@@ -163,6 +174,7 @@ export function ExperimentForm({
         value={values.title}
         onChange={handleTextChange}
         error={mergedErrors.title}
+        hint={fieldHelp?.title}
         required
         disabled={submitting}
       />
@@ -178,6 +190,7 @@ export function ExperimentForm({
           value={values.subject}
           onChange={handleTextChange}
           error={mergedErrors.subject}
+          hint={fieldHelp?.subject}
           required
           disabled={submitting}
         />
@@ -192,9 +205,29 @@ export function ExperimentForm({
           value={values.educationLevel}
           onChange={handleTextChange}
           error={mergedErrors.educationLevel}
+          hint={fieldHelp?.educationLevel}
           required
           disabled={submitting}
         />
+      </div>
+
+      <div className={`space-y-1.5 ${conceptStep ? 'concept-language-field' : ''}`}>
+        <label htmlFor="experiment-language" className="block text-sm font-medium text-[#142326]">
+          {w.languageLabel}
+        </label>
+        <select
+          id="experiment-language"
+          name="language"
+          value={values.language}
+          onChange={(event) => setValues((prev) => ({ ...prev, language: event.target.value }))}
+          disabled={submitting}
+          aria-describedby="experiment-language-hint"
+          className={conceptStep ? 'ath-select' : 'block w-full rounded-lg border border-[#c9c4b8] bg-white px-3.5 py-2.5 text-sm text-[#142326]'}
+        >
+          <option value="ar">{w.languageOptions.ar}</option>
+          <option value="en">{w.languageOptions.en}</option>
+        </select>
+        <p id="experiment-language-hint" className={conceptStep ? 'ath-field-help' : 'text-xs text-[#44575a]'}>{w.languageHelp}</p>
       </div>
 
       <FormField
@@ -207,6 +240,7 @@ export function ExperimentForm({
         value={values.concept}
         onChange={handleTextChange}
         error={mergedErrors.concept}
+        hint={fieldHelp?.concept}
         required
         disabled={submitting}
       />
@@ -223,6 +257,7 @@ export function ExperimentForm({
         minItems={1}
         disabled={submitting}
         error={mergedErrors.learningObjectives}
+        hint={fieldHelp?.objectives}
         multiline={conceptStep}
         className={conceptStep ? 'concept-objectives' : ''}
       />
@@ -242,7 +277,7 @@ export function ExperimentForm({
           required
           disabled={submitting}
           aria-invalid={Boolean(mergedErrors.description)}
-          aria-describedby={mergedErrors.description ? 'experiment-description-error' : undefined}
+          aria-describedby={[fieldHelp?.description ? 'experiment-description-hint' : null, mergedErrors.description ? 'experiment-description-error' : null].filter(Boolean).join(' ') || undefined}
           className={[
             'block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-[#142326] transition-colors',
             conceptStep ? 'concept-textarea' : '',
@@ -252,6 +287,9 @@ export function ExperimentForm({
               : 'border-[#c9c4b8] hover:border-[#8f8a7d] focus:border-[#0d5c57]',
           ].join(' ')}
         />
+        {fieldHelp?.description && !mergedErrors.description ? (
+          <p id="experiment-description-hint" className="ath-field-help">{fieldHelp.description}</p>
+        ) : null}
         {mergedErrors.description ? (
           <p id="experiment-description-error" role="alert" className="text-xs font-medium text-[#b3322c]">
             {mergedErrors.description}

@@ -1,3 +1,4 @@
+import { resolveExperimentLanguage } from '../../shared/language/language.js';
 import mongoose from 'mongoose';
 import { aiProviderError, invalidStateError } from '../../shared/errors/app-error.js';
 import { SimulationModel } from '../simulations/simulation.model.js';
@@ -6,7 +7,7 @@ import { ReportModel } from './report.model.js';
 import { reportSynthesisOutputSchema } from './report.schemas.js';
 import { MOCK_PROVIDER_CAVEAT } from './report.dto.js';
 
-export const REPORT_ANALYSIS_PROMPT_VERSION = 'stage7-report-analysis-v1';
+export const REPORT_ANALYSIS_PROMPT_VERSION = 'stage7-report-analysis-v2';
 const REPORT_ANALYSIS_TEMPERATURE = 0.2;
 
 export const SCIENTIFIC_SIMULATION_CAVEAT =
@@ -256,6 +257,7 @@ export function createAnalysisService({ aiProvider, config, logger }) {
 
       const { data: synthesis, metadata } = await aiProvider.generateStructured({
         operation: 'report_analysis',
+        language: resolveExperimentLanguage(run.experimentSnapshot),
         systemPrompt,
         userPrompt,
         schema: reportSynthesisOutputSchema,

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useLocale } from '../i18n/LocaleContext.jsx';
+import { GeneratedText } from '../components/v2/ContentLanguage.jsx';
 
 function Evidence({ title, items }) {
   if (!items?.length) return null;
-  return <div><h4>{title}</h4><ul>{items.map((item, i) => <li key={i} dir="auto">{item}</li>)}</ul></div>;
+  return <div><h4>{title}</h4><ul>{items.map((item, i) => <li key={i} dir="auto"><GeneratedText text={item} /></li>)}</ul></div>;
 }
 
 export function ExplanationComparison({ report, expanded, findings }) {

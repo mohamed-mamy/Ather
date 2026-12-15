@@ -5,9 +5,11 @@ import { SimulationCaveatBanner } from './SimulationCaveatBanner.jsx';
 import { ExplanationComparison } from '../pages/ExplanationComparisonPage.jsx';
 import { LearnerAnalysis } from '../pages/LearnerAnalysisPage.jsx';
 import { Recommendations } from '../pages/RecommendationsPage.jsx';
+import { InsightsTabs } from './v2/InsightsTabs.jsx';
+import { ContentLanguageBar, ContentLanguageProvider, GeneratedText } from './v2/ContentLanguage.jsx';
 import '../styles/report.css';
 
-export function ReportShell({ report, section, learnerId }) {
+export function ReportShell({ runId, report, section, learnerId }) {
   const { t, locale } = useLocale();
   const labels = t.reports;
   const summary = report.overallResults;
@@ -24,6 +26,7 @@ export function ReportShell({ report, section, learnerId }) {
   }, [section, learnerId]);
 
   return (
+    <ContentLanguageProvider language={report.language} runId={runId}>
     <div className="report-shell unified-report">
       <header className="report-intro">
         <div>
@@ -38,12 +41,16 @@ export function ReportShell({ report, section, learnerId }) {
           <a href="#recommendations">{labels.tabs.recommendations}<ArrowDown /></a>
         </nav>
       </header>
+      {runId ? (
+        <InsightsTabs localeToggle active="overview" hrefFor={(name) => (name === 'overview' ? `/runs/${runId}/results` : `/runs/${runId}/insights/${name}`)} />
+      ) : null}
+      <ContentLanguageBar />
       <div className="report-top">
         <section className="result-highlight report-surface">
           <h2><Award aria-hidden="true" />{labels.summary.bestExplanation}</h2>
           <strong dir="auto">{summary.bestExplanationTitle || '—'}</strong>
           <h3>{labels.summary.keyFindings}</h3>
-          <p dir="auto">{findings[0] || labels.noKeyInsight}</p>
+          <p dir="auto">{findings[0] ? <GeneratedText text={findings[0]} /> : labels.noKeyInsight}</p>
           <dl>
             <div><dt>{labels.summary.avgUnderstanding}</dt><dd>{summary.averageUnderstandingScore}/100</dd></div>
             <div><dt>{labels.summary.avgApplication}</dt><dd>{summary.averageApplicationScore}/100</dd></div>
@@ -61,5 +68,6 @@ export function ReportShell({ report, section, learnerId }) {
       </section>
       <SimulationCaveatBanner caveat={report.scientificCaveat} />
     </div>
+    </ContentLanguageProvider>
   );
 }

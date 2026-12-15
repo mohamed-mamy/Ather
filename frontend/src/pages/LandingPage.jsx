@@ -5,6 +5,7 @@ import {
   Lightbulb,
   Play,
   Settings,
+  Sparkles,
   UserRound,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -38,7 +39,7 @@ function LearningDiagram() {
 
 export function LandingPage() {
   const { isAuthenticated } = useAuth();
-  const { dir } = useLocale();
+  const { dir, t } = useLocale();
   const isArabic = dir === 'rtl';
   const copy = isArabic
     ? {
@@ -72,6 +73,11 @@ export function LandingPage() {
             </Link>
             <a className="landing-secondary" href="#how-it-works">{copy.how}</a>
           </div>
+          <Link className="landing-demo-cta" to="/demo" style={{ marginTop: 18 }}>
+            <Sparkles aria-hidden="true" />
+            <span>{t.v2.demo.cta}</span>
+            <small>{t.v2.demo.ctaSub}</small>
+          </Link>
         </div>
       </section>
 

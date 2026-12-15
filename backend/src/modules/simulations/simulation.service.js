@@ -1,8 +1,9 @@
+import { resolveExperimentLanguage } from '../../shared/language/language.js';
 import { toSafeRunFailure } from '../../shared/errors/app-error.js';
 import { SimulationModel } from './simulation.model.js';
 import { learnerSimulationOutputSchema } from './simulation.schemas.js';
 
-export const SIMULATION_PROMPT_VERSION = 'stage3-learning-simulation-v1';
+export const SIMULATION_PROMPT_VERSION = 'stage3-learning-simulation-v3';
 const SIMULATION_TEMPERATURE = 0.25;
 
 function buildIsolatedSimulationPrompts({
@@ -24,7 +25,8 @@ function buildIsolatedSimulationPrompts({
     '1. Ground every finding strictly in the explanation text, examples, analogies, learning objectives, and the learner profile.',
     '2. Assume zero prior exposure to any other explanation of this concept.',
     '3. Keep the learner fixed profile traits unchanged.',
-    '4. Return strictly valid JSON with no extra text:',
+    '4. For each misconception, "triggerInExplanation" must be a short quote copied VERBATIM from the explanation content that most plausibly triggered it, or an empty string when no specific passage is responsible. Never paraphrase it.',
+    '5. Return strictly valid JSON with no extra text:',
     '{',
     '  "learningProcess": [{ "stage": "string", "observation": "string" }],',
     '  "understoodConcepts": ["string"],',
@@ -180,6 +182,7 @@ export function createSimulationService({ aiProvider, config, logger }) {
     try {
       const { data, metadata } = await aiProvider.generateStructured({
         operation: 'learner_simulation',
+        language: resolveExperimentLanguage(run.experimentSnapshot),
         systemPrompt,
         userPrompt,
         schema: learnerSimulationOutputSchema,

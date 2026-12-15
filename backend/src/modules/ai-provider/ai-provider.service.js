@@ -1,6 +1,13 @@
 import { AppError, ErrorCodes, aiProviderError, aiProviderUnavailableError } from '../../shared/errors/app-error.js';
 import { createGrokAdapter, createGroqAdapter } from './grok.adapter.js';
 import { createMockAdapter } from './mock.adapter.js';
+import {
+  checkLanguage,
+  collectSourceTexts,
+  isSupportedLanguage,
+  languageCorrection,
+  languageDirective,
+} from '../../shared/language/language.js';
 
 const groqKeySlots = new Map([
   ['concept_analysis', 1],
@@ -12,6 +19,8 @@ const groqKeySlots = new Map([
   // Teacher tools work on explanation content outside the run pipeline.
   ['suggest_explanation', 1],
   ['improve_explanation', 1],
+  ['xray_suggestion', 1],
+  ['translate_content', 1],
 ]);
 
 export function createAiProviderService({ config, logger, adapter } = {}) {
@@ -59,6 +68,7 @@ export function createAiProviderService({ config, logger, adapter } = {}) {
   const activeAdapter = adapter ?? configuredAdapter();
 
   const maxInputChars = aiConfig.maxInputChars ?? 32000;
+  const languageRetries = aiConfig.languageRetries ?? 1;
   const defaultMaxOutputTokens = aiConfig.maxOutputTokens ?? 2048;
 
   return {
@@ -80,8 +90,16 @@ export function createAiProviderService({ config, logger, adapter } = {}) {
       maxOutputTokens = defaultMaxOutputTokens,
       contextMetadata = {},
       mockInput,
+      language,
+      languageExemptKeys = [],
+      languageAllowEchoes = true,
     }) {
       const startedAt = Date.now();
+      const targetLanguage = isSupportedLanguage(language) ? language : null;
+      if (targetLanguage) {
+        systemPrompt = `${systemPrompt}\n\n${languageDirective(targetLanguage)}`;
+        mockInput = mockInput && typeof mockInput === 'object' ? { ...mockInput, language: targetLanguage } : mockInput;
+      }
       const inputChars = (systemPrompt?.length ?? 0) + (userPrompt?.length ?? 0);
 
       if (inputChars > maxInputChars) {
@@ -97,33 +115,58 @@ export function createAiProviderService({ config, logger, adapter } = {}) {
       const effectiveMaxTokens = Math.min(maxOutputTokens, defaultMaxOutputTokens);
 
       try {
-        const result = await activeAdapter.generateJson({
-          operation,
-          systemPrompt,
-          userPrompt,
-          temperature,
-          maxTokens: effectiveMaxTokens,
-          jsonSchema,
-          mockInput,
-        });
-
-        const parsed = schema.safeParse(result?.data);
-        if (!parsed.success) {
-          logger?.error('ai.schema_validation_failed', {
+        let result;
+        let parsed;
+        let languageCheck = null;
+        // Language mismatches get a bounded number of corrective retries, then a recoverable error.
+        for (let attempt = 0; ; attempt += 1) {
+          result = await activeAdapter.generateJson({
             operation,
-            provider: result?.metadata?.provider ?? activeAdapter.providerName,
-            model: result?.metadata?.model ?? activeAdapter.modelName,
-            durationMs: Date.now() - startedAt,
-            issuePaths: parsed.error.issues.slice(0, 10).map((issue) => issue.path.join('.')),
+            systemPrompt,
+            userPrompt: attempt === 0 ? userPrompt : `${userPrompt}\n\n${languageCorrection(targetLanguage)}`,
+            temperature,
+            maxTokens: effectiveMaxTokens,
+            jsonSchema,
+            mockInput,
+          });
+
+          parsed = schema.safeParse(result?.data);
+          if (!parsed.success) {
+            logger?.error('ai.schema_validation_failed', {
+              operation,
+              provider: result?.metadata?.provider ?? activeAdapter.providerName,
+              model: result?.metadata?.model ?? activeAdapter.modelName,
+              durationMs: Date.now() - startedAt,
+              issuePaths: parsed.error.issues.slice(0, 10).map((issue) => issue.path.join('.')),
+              ...contextMetadata,
+            });
+            throw aiProviderError();
+          }
+
+          if (!targetLanguage) break;
+          languageCheck = checkLanguage(parsed.data, targetLanguage, {
+            exemptKeys: languageExemptKeys,
+            sourceTexts: languageAllowEchoes ? collectSourceTexts(userPrompt) : [],
+          });
+          if (languageCheck.ok) break;
+          logger?.warn('ai.language_mismatch', {
+            operation,
+            language: targetLanguage,
+            attempt: attempt + 1,
+            ratio: languageCheck.ratio,
+            offendingPaths: languageCheck.offending.map((item) => item.path),
             ...contextMetadata,
           });
-          throw aiProviderError();
+          if (attempt >= languageRetries) {
+            throw aiProviderError('The AI response was not written in the experiment language. Please retry.');
+          }
         }
 
         const metadata = {
           provider: result?.metadata?.provider ?? activeAdapter.providerName ?? 'unknown',
           model: result?.metadata?.model ?? activeAdapter.modelName ?? 'unknown',
           promptVersion,
+          ...(targetLanguage ? { language: targetLanguage } : {}),
           generationSettings: {
             temperature,
             maxOutputTokens: effectiveMaxTokens,

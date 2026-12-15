@@ -24,6 +24,8 @@ import { createReportsController } from './modules/reports/reports.controller.js
 import { createAiProviderService } from './modules/ai-provider/ai-provider.service.js';
 import { createRecommendationsService } from './modules/recommendations/recommendations.service.js';
 import { createRecommendationsController } from './modules/recommendations/recommendations.controller.js';
+import { createXrayService } from './modules/xray/xray.service.js';
+import { createTranslationService } from './modules/translation/translation.service.js';
 import { createRunJobQueue } from './infrastructure/jobs/run-job-queue.js';
 import { buildRunProcessingRuntime } from './infrastructure/jobs/run-worker.js';
 import { createApiRouter } from './routes/index.js';
@@ -99,7 +101,21 @@ export function createApp({
   const learnersController = createLearnersController(learnersService);
   const runsController = createRunsController(runsService);
   const reportsController = createReportsController(reportsService);
-  const recommendationsController = createRecommendationsController(recommendationsService);
+  const xrayService = createXrayService({
+    aiProvider: providerService,
+    config,
+    logger: appLogger,
+  });
+  const translationService = createTranslationService({
+    aiProvider: providerService,
+    config,
+    logger: appLogger,
+  });
+  const recommendationsController = createRecommendationsController(
+    recommendationsService,
+    xrayService,
+    translationService
+  );
 
   const authenticate = createAuthenticateMiddleware(authService);
 

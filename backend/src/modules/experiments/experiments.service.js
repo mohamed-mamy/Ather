@@ -5,6 +5,7 @@ import { VirtualLearnerModel } from '../learners/virtual-learner.model.js';
 import { ACTIVE_RUN_STATUSES, ExperimentModel } from './experiment.model.js';
 import { toExperimentDto } from './experiment.dto.js';
 import { findOwnedExperimentOrThrow } from './ownership.js';
+import { resolveExperimentLanguage } from '../../shared/language/language.js';
 
 async function validateAndDeduplicateLearners(selectedLearners) {
   const uniqueIds = [...new Set(selectedLearners.map(String))];
@@ -39,6 +40,8 @@ export function createExperimentsService() {
         learningObjectives: payload.learningObjectives,
         prerequisites: payload.prerequisites ?? [],
         selectedLearners: validatedLearners,
+        // Explicit choice, else inferred from the teacher's own text.
+        language: payload.language ?? resolveExperimentLanguage(payload),
         status: 'Draft',
         explanationCount: 0,
         lastRunAt: null,
@@ -104,6 +107,7 @@ export function createExperimentsService() {
         'description',
         'learningObjectives',
         'prerequisites',
+        'language',
       ]) {
         if (updates[key] !== undefined) {
           allowedUpdates[key] = updates[key];
@@ -157,7 +161,8 @@ export function createExperimentsService() {
 
       const copiedExperiment = await ExperimentModel.create({
         userId,
-        title: `${source.title} (Copy)`,
+        title: resolveExperimentLanguage(source) === 'ar' ? `${source.title} (نسخة)` : `${source.title} (Copy)`,
+        language: resolveExperimentLanguage(source),
         subject: source.subject,
         educationLevel: source.educationLevel,
         concept: source.concept,

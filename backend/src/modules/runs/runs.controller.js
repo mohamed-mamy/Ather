@@ -20,6 +20,18 @@ export function createRunsController(runsService) {
       }
     },
 
+    async listByExperiment(req, res, next) {
+      try {
+        const runs = await runsService.listExperimentRuns(
+          req.user.id,
+          req.validatedParams.experimentId
+        );
+        return sendSuccess(res, { status: 200, data: runs });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
     async retryRun(req, res, next) {
       try {
         const run = await runsService.retryRun(req.user.id, req.validatedParams.runId);

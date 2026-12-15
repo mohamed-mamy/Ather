@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Award, UserCheck } from 'lucide-react';
 import { AlertBanner } from '../components/AlertBanner.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
+import { GeneratedText } from '../components/v2/ContentLanguage.jsx';
 
 export function LearnerAnalysis({ report, initialLearnerId }) {
   const { t } = useLocale();
@@ -42,7 +43,7 @@ export function LearnerAnalysis({ report, initialLearnerId }) {
             <section className="learner-profile-reference-card">
               <header className="learner-profile-reference-heading">
                 <span className="learner-profile-initial" aria-hidden="true">{selectedLearner.learnerName.slice(0, 1).toUpperCase()}</span>
-                <div><h2>{selectedLearner.learnerName}</h2><p>{selectedLearner.cognitiveProfile || '—'}</p></div>
+                <div><h2 dir="auto">{selectedLearner.learnerName}</h2><p dir="auto">{selectedLearner.cognitiveProfile ? <GeneratedText text={selectedLearner.cognitiveProfile} /> : '—'}</p></div>
                 <span className="learner-virtual-badge">{t.reports.learnerAnalysis.virtualLearner}</span>
               </header>
               <div className="learner-profile-scores">
@@ -51,7 +52,7 @@ export function LearnerAnalysis({ report, initialLearnerId }) {
               </div>
               <div className="learner-profile-insight">
                 <h3>{t.reports.learnerAnalysis.profileInsight}</h3>
-                <p>{selectedLearner.differenceExplanation || '—'}</p>
+                <p dir="auto">{selectedLearner.differenceExplanation ? <GeneratedText text={selectedLearner.differenceExplanation} /> : '—'}</p>
               </div>
               {selectedLearner.bestExplanationTitle ? <p className="learner-best-result"><Award aria-hidden="true" />{t.reports.learnerAnalysis.bestExplanationForLearner}: <strong>{selectedLearner.bestExplanationTitle} · {selectedLearner.bestOverallScore}%</strong></p> : null}
             </section>
@@ -59,13 +60,13 @@ export function LearnerAnalysis({ report, initialLearnerId }) {
             <section className="learner-evidence-reference-card">
               <div className="learner-evidence-columns">
                 <div><h3 className="is-understood">{t.reports.learnerAnalysis.understoodConcepts}</h3>
-                  {(selectedLearner.understoodConcepts ?? []).length ? <ul>{selectedLearner.understoodConcepts.map((item, index) => <li key={`${item}-${index}`}><span aria-hidden="true">✓</span>{item}</li>)}</ul> : <p className="learner-evidence-empty">{t.reports.learnerAnalysis.noEvidence}</p>}
+                  {(selectedLearner.understoodConcepts ?? []).length ? <ul>{selectedLearner.understoodConcepts.map((item, index) => <li key={`${item}-${index}`}><span aria-hidden="true">✓</span><span dir="auto"><GeneratedText text={item} /></span></li>)}</ul> : <p className="learner-evidence-empty">{t.reports.learnerAnalysis.noEvidence}</p>}
                 </div>
                 <div><h3 className="is-support">{t.reports.learnerAnalysis.needsSupport}</h3>
-                  {(selectedLearner.misunderstoodConcepts ?? []).length || (selectedLearner.errorsMade ?? []).length ? <ul>{[...(selectedLearner.misunderstoodConcepts ?? []), ...(selectedLearner.errorsMade ?? [])].map((item, index) => <li key={`${item}-${index}`}><span aria-hidden="true">!</span>{item}</li>)}</ul> : <p className="learner-evidence-empty">{t.reports.learnerAnalysis.noEvidence}</p>}
+                  {(selectedLearner.misunderstoodConcepts ?? []).length || (selectedLearner.errorsMade ?? []).length ? <ul>{[...(selectedLearner.misunderstoodConcepts ?? []), ...(selectedLearner.errorsMade ?? [])].map((item, index) => <li key={`${item}-${index}`}><span aria-hidden="true">!</span><span dir="auto"><GeneratedText text={item} /></span></li>)}</ul> : <p className="learner-evidence-empty">{t.reports.learnerAnalysis.noEvidence}</p>}
                 </div>
               </div>
-              {selectedLearner.cognitiveProfile ? <div className="learner-learning-profile"><span>{t.reports.learnerAnalysis.learningProfile}</span><p>{selectedLearner.cognitiveProfile}</p></div> : null}
+              {selectedLearner.cognitiveProfile ? <div className="learner-learning-profile"><span>{t.reports.learnerAnalysis.learningProfile}</span><p dir="auto"><GeneratedText text={selectedLearner.cognitiveProfile} /></p></div> : null}
               <details className="learner-outcomes-details">
                 <summary>{t.reports.learnerAnalysis.outcomesHeading}</summary>
                 <div className="learner-outcomes-scroll"><table><thead><tr><th>{t.reports.metrics.explanation}</th><th>{t.reports.metrics.understanding}</th><th>{t.reports.metrics.application}</th><th>{t.reports.metrics.transfer}</th><th>{t.reports.metrics.overall}</th></tr></thead><tbody>{(selectedLearner.outcomesByExplanation ?? []).map((outcome) => <tr key={outcome.explanationId}><th>{outcome.explanationTitle}</th><td>{outcome.understandingLevel}%</td><td>{outcome.applicationLevel}%</td><td>{outcome.transferLevel}%</td><td>{outcome.overallScore}%</td></tr>)}</tbody></table></div>

@@ -431,6 +431,20 @@ Query: optional `page`, `limit`, `sortBy=sequence|createdAt`, `sortOrder=asc|des
 
 The duplicate action is required by the explanation editor. The duplicate route is an API representation of that operation.
 
+### 5.6 `POST /explanations/{explanationId}/revisions` (V2, additive)
+
+**Auth:** Required; the explanation must belong to an owned experiment. Creates a **new** explanation linked to its source (used by X-Ray "Save as new version"). The source explanation and every run snapshot are never modified.
+
+Request (strict): `{ "content": "required", "title?": "...", "examples?": [], "analogies?": [], "teachingMethod?": "...", "sourceRunId?": "ObjectId", "changeSummary?": "≤ 2000 chars" }`. Omitted optional fields are carried over from the source; the title defaults to the source title with a ` — v{revision}` suffix.
+
+**Success:** `201 Created`, `data: <Explanation DTO>` with `revision = source.revision + 1` and `derivedFrom: { explanationId, version, runId }`.
+
+**Errors:** `400 VALIDATION_ERROR`; `404 NOT_FOUND` (foreign explanation, or `sourceRunId` not from the same experiment / not containing the source snapshot); `409 INVALID_STATE` while a run of the experiment is active.
+
+### 5.7 `GET /explanations/{explanationId}/history` (V2, additive)
+
+**Auth:** Required. Returns `{ explanationId, rootExplanationId, lineage: [<Explanation DTO>], testedVersions: [{ runId, runNumber, runStatus, startedAt, completedAt, explanationId, title, version, content }] }` from persisted explanations and immutable run snapshots. Zero AI calls. **Errors:** `404 NOT_FOUND`.
+
 ## 6. Virtual learners
 
 ### 6.1 `GET /learners`
@@ -488,7 +502,13 @@ On acceptance, the system advances through the specified run stages: `Initializi
 
 **Success:** `200 OK`, `data: <Run DTO>`. `currentStage` and `status` reflect persisted processing state. `error` is `null` or a safe summary.
 
+V2 (additive): `data.executionProgress = { pairsTotal, simulations: { completed, failed, total }, assessments: { completed, failed, total }, reportReady }`, counted from persisted `Simulations`, `Assessments` and `Reports`. Clients must not derive or display a percentage beyond these counts. The `POST /experiments/{experimentId}/runs` response is unchanged.
+
 **Errors:** `404 NOT_FOUND`.
+
+### 7.2a `GET /experiments/{experimentId}/runs` (V2, additive)
+
+**Auth:** Required; owned experiment only. **Success:** `200 OK`, `data: [<Run DTO> + { explanations: [{ explanationId, title, version, sequence }], learners: [{ learnerId, name }] }]`, newest first. Used to reopen past runs and choose Impact comparisons. Zero AI calls. **Errors:** `404 NOT_FOUND`.
 
 ### 7.3 `POST /runs/{runId}/retry`
 
@@ -561,6 +581,32 @@ Request:
 
 Provider credentials, raw prompts, and unvalidated provider payloads are never returned.
 
+### 8.3 `POST /ai/xray-suggestion` (V2, additive)
+
+**Auth:** Required; AI rate limit applies. Proposal-only: proposes a targeted rewrite of one passage of a tested explanation, grounded in the completed run's persisted evidence. Never mutates the database.
+
+Request (strict): `{ "runId": "ObjectId", "explanationId": "ObjectId", "passage": "4..2000 chars, verbatim from the tested explanation snapshot", "instruction?": "..." }`.
+
+**Success:** `200 OK`, `data: { suggestion: { originalPassage, revisedPassage, rationale, addressedMisconceptions[] }, evidence: { inferredLinks[], observedAnswers[] }, generatedBy: "ai" | "mock" }`. `inferredLinks` are simulated misconceptions whose cited trigger matches the passage; `observedAnswers` are graded answers from those learners that were incorrect or flagged as reflecting a misconception.
+
+**Errors:** `400 VALIDATION_ERROR` (passage not verbatim, or no simulated evidence linked to it); `404 NOT_FOUND`; `409 RUN_NOT_COMPLETE`; `429 RATE_LIMITED`; `502 AI_PROVIDER_ERROR` (including output that fails schema validation); `503 AI_PROVIDER_UNAVAILABLE`; `504 AI_PROVIDER_TIMEOUT`.
+
+### 8.4 `POST /ai/translate` (V2, additive)
+
+**Auth:** Required; the run's experiment must belong to the caller; AI rate limit applies. Proposal-only: translates run content into the reader's language. Nothing is stored and the original evidence is never modified; the UI shows the result labelled as a translation below the original. X-Ray quotations of the teacher's explanation are never sent.
+
+Request (strict): `{ "runId": "ObjectId", "targetLanguage": "ar" | "en", "items": [{ "id": "1..120 chars, unique", "text": "1..4000 chars" }] }` (1–30 items, at most 12 000 characters in total).
+
+**Success:** `200 OK`, `data: { sourceLanguage, targetLanguage, translations: [{ id, text }], generatedBy: "ai" | "mock" }`. The mock provider cannot translate: it returns a labelled placeholder in the target language that quotes the original.
+
+**Errors:** `400 VALIDATION_ERROR`; `401`; `404 NOT_FOUND`; `429 RATE_LIMITED`; `502 AI_PROVIDER_ERROR` (incomplete output, or output not in the target language); `503`; `504`.
+
+### 8.5 Language of generated content (V2)
+
+- Experiments accept an optional `language` (`ar` | `en`) on create and update; the response always includes `language` (inferred for older experiments). `GET /reports/{runId}` includes `language`; `GET /runs/{runId}/results` includes `experimentSnapshot.language`.
+- Every AI stage and teacher tool (§8.1–8.3) generates in the language frozen in the run snapshot, or the experiment's language for tools outside a run. The output is checked against the language: identifiers, enums, quoted spans and verbatim echoes of the request input are exempt. A mismatch is retried up to `AI_LANGUAGE_RETRIES` times (0–3, default 1) with a correction note, then fails with `502 AI_PROVIDER_ERROR` ("The AI response was not written in the experiment language. Please retry."). The run can then be retried (§7.3).
+- `Accept-Language: ar…` localizes catalogue data only (virtual learner profiles); any other value means English. It never changes an experiment's generated content.
+
 ## 9. Endpoint index
 
 | Method | Path | Purpose |
@@ -584,16 +630,21 @@ Provider credentials, raw prompts, and unvalidated provider payloads are never r
 | PUT | `/explanations/{explanationId}` | Update explanation |
 | DELETE | `/explanations/{explanationId}` | Delete pre-run explanation |
 | POST | `/explanations/{explanationId}/duplicate` | Duplicate explanation |
+| POST | `/explanations/{explanationId}/revisions` | Create linked new version (V2) |
+| GET | `/explanations/{explanationId}/history` | Version lineage and tested versions (V2) |
 | GET | `/learners` | Browse learner profiles |
 | GET | `/learners/{learnerId}` | Read learner profile |
 | POST | `/learners/suggested-group` | Suggest a learner group |
 | POST | `/experiments/{experimentId}/runs` | Start run |
-| GET | `/runs/{runId}/status` | Read run state |
+| GET | `/experiments/{experimentId}/runs` | List owned runs of an experiment (V2) |
+| GET | `/runs/{runId}/status` | Read run state (+ V2 `executionProgress`) |
 | POST | `/runs/{runId}/retry` | Retry/resume failed run |
 | GET | `/runs/{runId}/results` | Read completed detailed results |
 | GET | `/reports/{runId}` | Read completed report |
 | POST | `/ai/suggest-explanation` | Request alternative proposal |
 | POST | `/ai/improve-explanation` | Request improvement proposal |
+| POST | `/ai/xray-suggestion` | Evidence-linked passage rewrite proposal (V2) |
+| POST | `/ai/translate` | Labelled, unstored translation of run content (V2) |
 
 ## 10. Operations intentionally not specified
 

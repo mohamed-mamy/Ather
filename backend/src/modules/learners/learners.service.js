@@ -48,7 +48,7 @@ function selectDiverseGroup(learners, targetSize) {
 
 export function createLearnersService({ suggestedGroupSize = 4 } = {}) {
   return {
-    async listActiveLearners(query) {
+    async listActiveLearners(query, language = 'en') {
       const filter = { isActive: true };
 
       if (query.search) {
@@ -57,6 +57,8 @@ export function createLearnersService({ suggestedGroupSize = 4 } = {}) {
           { name: pattern },
           { description: pattern },
           { cognitiveProfile: pattern },
+          { 'translations.ar.name': pattern },
+          { 'translations.ar.description': pattern },
         ];
       }
 
@@ -72,7 +74,7 @@ export function createLearnersService({ suggestedGroupSize = 4 } = {}) {
       ]);
 
       return {
-        data: items.map(toVirtualLearnerDto),
+        data: items.map((item) => toVirtualLearnerDto(item, language)),
         meta: buildPaginationMeta({
           page: query.page,
           limit: query.limit,
@@ -81,7 +83,7 @@ export function createLearnersService({ suggestedGroupSize = 4 } = {}) {
       };
     },
 
-    async getLearnerById(learnerId) {
+    async getLearnerById(learnerId, language = 'en') {
       const learner = await VirtualLearnerModel.findOne({
         _id: learnerId,
         isActive: true,
@@ -91,17 +93,17 @@ export function createLearnersService({ suggestedGroupSize = 4 } = {}) {
         throw notFoundError('Virtual learner profile not found.');
       }
 
-      return toVirtualLearnerDto(learner);
+      return toVirtualLearnerDto(learner, language);
     },
 
-    async getSuggestedGroup(_context) {
+    async getSuggestedGroup(_context, language = 'en') {
       const activeLearners = await VirtualLearnerModel.find({ isActive: true })
         .sort({ name: 1, _id: 1 })
         .lean();
 
       const chosen = selectDiverseGroup(activeLearners, suggestedGroupSize);
       return {
-        learners: chosen.map(toVirtualLearnerDto),
+        learners: chosen.map((item) => toVirtualLearnerDto(item, language)),
       };
     },
   };

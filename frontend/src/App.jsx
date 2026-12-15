@@ -22,6 +22,9 @@ import { RegisterPage } from './pages/RegisterPage.jsx';
 import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
 import { RunStatusPage } from './pages/RunStatusPage.jsx';
 import { ResultsDashboardPage } from './pages/ResultsDashboardPage.jsx';
+import { RunInsightsPage } from './pages/RunInsightsPage.jsx';
+import { DemoPage } from './pages/DemoPage.jsx';
+import { ToastProvider } from './components/v2/Toast.jsx';
 
 export function AppRoutes() {
   return (
@@ -33,6 +36,10 @@ export function AppRoutes() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Route>
+
+      {/* Public, account-free illustrative demo. It never calls the API. */}
+      <Route path="/demo" element={<DemoPage />} />
+      <Route path="/demo/:tab" element={<DemoPage />} />
 
       <Route
         element={
@@ -55,6 +62,8 @@ export function AppRoutes() {
         <Route path="/runs/:runId/learners" element={<ResultsDashboardPage section="learners" />} />
         <Route path="/runs/:runId/learners/:learnerId" element={<ResultsDashboardPage section="learners" />} />
         <Route path="/runs/:runId/recommendations" element={<ResultsDashboardPage section="recommendations" />} />
+        <Route path="/runs/:runId/insights" element={<RunInsightsPage />} />
+        <Route path="/runs/:runId/insights/:tab" element={<RunInsightsPage />} />
         <Route path="/history" element={<ExperimentHistoryPage />} />
       </Route>
 
@@ -69,11 +78,13 @@ export default function App() {
   return (
     <ErrorBoundary>
       <LocaleProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
-        </AuthProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <BrowserRouter>
+              <AppRoutes />
+            </BrowserRouter>
+          </AuthProvider>
+        </ToastProvider>
       </LocaleProvider>
     </ErrorBoundary>
   );

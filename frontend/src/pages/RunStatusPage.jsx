@@ -20,6 +20,7 @@ import { AlertBanner } from '../components/AlertBanner.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { NotFoundPage } from './NotFoundPage.jsx';
+import { RunProgress } from '../components/v2/RunProgress.jsx';
 
 const ACTIVE_RUN_STATUSES = new Set([
   'Ready',
@@ -346,6 +347,7 @@ export function RunStatusPage({ pollIntervalMs = DEFAULT_POLL_INTERVAL_MS }) {
                 );
               })}
             </section>
+            <RunProgress run={run} />
             <p className="run-reference-footnote">
               {isCompleted ? t.runs.completedNoticeBody : isFailed ? t.runs.retrySavedWorkNote : t.runs.processingGatingNote}
             </p>
@@ -357,6 +359,11 @@ export function RunStatusPage({ pollIntervalMs = DEFAULT_POLL_INTERVAL_MS }) {
               </button>
             ) : null}
             {isCompleted ? <Link to={`/runs/${run.id}/results`} className="run-reference-retry run-report-link">{t.runs.viewResultsReport}</Link> : null}
+            {isCompleted ? (
+              <Link to={`/runs/${run.id}/insights/classroom`} className="ath-btn ath-run-insights-link" title={`${t.v2.tabs.classroom} · ${t.v2.tabs.heatmap} · ${t.v2.tabs.xray} · ${t.v2.tabs.impact}`}>
+                {t.v2.run.openInsights}
+              </Link>
+            ) : null}
             <button type="button" className="run-reference-refresh" disabled={refreshing} onClick={() => loadRunStatus({ silent: true })}>
               <RefreshCw aria-hidden="true" className={refreshing ? 'ai-spin' : ''} />
               <span>{t.runs.refreshStatus}</span>

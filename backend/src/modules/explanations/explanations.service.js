@@ -6,8 +6,17 @@ import {
   PRE_RUN_STATUSES,
 } from '../experiments/experiment.model.js';
 import { findOwnedExperimentOrThrow } from '../experiments/ownership.js';
+import { ExperimentRunModel } from '../runs/experiment-run.model.js';
 import { ExplanationModel } from './explanation.model.js';
 import { toExplanationDto } from './explanation.dto.js';
+
+const REVISION_SUFFIX = /\s+—\s+v\d+$/u;
+
+function revisionTitle(sourceTitle, revision) {
+  const base = String(sourceTitle ?? '').replace(REVISION_SUFFIX, '').trim();
+  const suffix = ` — v${revision}`;
+  return `${base.slice(0, 200 - suffix.length)}${suffix}`;
+}
 
 function arraysEqual(a = [], b = []) {
   if (a.length !== b.length) return false;
@@ -182,6 +191,141 @@ export function createExplanationsService() {
 
       await ExplanationModel.deleteOne({ _id: explanation._id });
       await syncExplanationCount(experiment._id);
+    },
+
+    /**
+     * Creates an improved version as a NEW explanation document that records its lineage.
+     * The source explanation and every historical run snapshot remain unchanged.
+     */
+    async createRevision(userId, explanationId, payload) {
+      const { explanation: source, experiment } = await findOwnedExplanationOrThrow({
+        explanationId,
+        userId,
+      });
+
+      if (ACTIVE_RUN_STATUSES.includes(experiment.status)) {
+        throw invalidStateError(
+          'Cannot create explanation versions while an experiment run is actively processing.'
+        );
+      }
+
+      let sourceRunId = null;
+      if (payload.sourceRunId) {
+        const run = await ExperimentRunModel.findOne({
+          _id: payload.sourceRunId,
+          experimentId: experiment._id,
+          'explanationSnapshots.explanationId': source._id,
+        })
+          .select('_id')
+          .lean();
+        if (!run) {
+          throw notFoundError('Source run not found for this explanation.');
+        }
+        sourceRunId = run._id;
+      }
+
+      const revision = (typeof source.revision === 'number' ? source.revision : 1) + 1;
+      const currentCount = await ExplanationModel.countDocuments({ experimentId: experiment._id });
+
+      const created = await ExplanationModel.create({
+        experimentId: experiment._id,
+        title: payload.title ?? revisionTitle(source.title, revision),
+        content: payload.content,
+        examples: payload.examples ?? [...(source.examples ?? [])],
+        analogies: payload.analogies ?? [...(source.analogies ?? [])],
+        teachingMethod: payload.teachingMethod ?? source.teachingMethod ?? '',
+        sequence: currentCount,
+        version: 1,
+        revision,
+        derivedFrom: {
+          explanationId: source._id,
+          version: typeof source.version === 'number' ? source.version : 1,
+          runId: sourceRunId,
+        },
+        changeSummary: payload.changeSummary ?? '',
+      });
+
+      await syncExplanationCount(experiment._id);
+
+      return toExplanationDto(created);
+    },
+
+    /**
+     * Returns the explanation's lineage (all linked versions within the experiment) and the
+     * immutable run snapshots in which each version was tested. Reads persisted data only.
+     */
+    async getHistory(userId, explanationId) {
+      const { explanation, experiment } = await findOwnedExplanationOrThrow({
+        explanationId,
+        userId,
+      });
+
+      const [allExplanations, runs] = await Promise.all([
+        ExplanationModel.find({ experimentId: experiment._id })
+          .sort({ createdAt: 1, _id: 1 })
+          .limit(500)
+          .lean(),
+        ExperimentRunModel.find({ experimentId: experiment._id })
+          .sort({ runNumber: 1 })
+          .select('runNumber status startedAt completedAt explanationSnapshots')
+          .lean(),
+      ]);
+
+      const byId = new Map(allExplanations.map((item) => [String(item._id), item]));
+      // Walk up to the root (cycle-safe), then collect the whole lineage tree.
+      let root = explanation;
+      const seen = new Set();
+      while (root.derivedFrom?.explanationId && !seen.has(String(root._id))) {
+        seen.add(String(root._id));
+        const parent = byId.get(String(root.derivedFrom.explanationId));
+        if (!parent) break;
+        root = parent;
+      }
+      const lineageIds = new Set([String(root._id)]);
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const item of allExplanations) {
+          const parentId = item.derivedFrom?.explanationId
+            ? String(item.derivedFrom.explanationId)
+            : null;
+          if (parentId && lineageIds.has(parentId) && !lineageIds.has(String(item._id))) {
+            lineageIds.add(String(item._id));
+            grew = true;
+          }
+        }
+      }
+      // Lineage of a since-deleted root still includes the requested explanation.
+      lineageIds.add(String(explanation._id));
+
+      const lineage = allExplanations
+        .filter((item) => lineageIds.has(String(item._id)))
+        .map(toExplanationDto);
+
+      const testedVersions = [];
+      for (const run of runs) {
+        for (const snapshot of run.explanationSnapshots ?? []) {
+          if (!lineageIds.has(String(snapshot.explanationId))) continue;
+          testedVersions.push({
+            runId: String(run._id),
+            runNumber: run.runNumber,
+            runStatus: run.status,
+            startedAt: run.startedAt ? new Date(run.startedAt).toISOString() : null,
+            completedAt: run.completedAt ? new Date(run.completedAt).toISOString() : null,
+            explanationId: String(snapshot.explanationId),
+            title: snapshot.title,
+            version: snapshot.version ?? 1,
+            content: snapshot.content,
+          });
+        }
+      }
+
+      return {
+        explanationId: String(explanation._id),
+        rootExplanationId: String(root._id),
+        lineage,
+        testedVersions,
+      };
     },
 
     async duplicateExplanation(userId, explanationId) {

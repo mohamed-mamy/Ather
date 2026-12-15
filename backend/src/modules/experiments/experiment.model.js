@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { SUPPORTED_LANGUAGES } from '../../shared/language/language.js';
 
 export const EXPERIMENT_STATUSES = Object.freeze([
   'Draft',
@@ -74,6 +75,13 @@ const experimentSchema = new mongoose.Schema(
       type: Number,
       default: 0,
       min: 0,
+    },
+    // V2: language of all AI-generated content for this experiment ('ar' | 'en').
+    // Absent on experiments created before V2; resolved from their content on read.
+    language: {
+      type: String,
+      enum: SUPPORTED_LANGUAGES,
+      default: undefined,
     },
     lastRunAt: {
       type: Date,

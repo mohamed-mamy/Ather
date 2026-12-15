@@ -12,3 +12,19 @@ export function toRunDto(run) {
     error: run.errorDetails ?? null,
   };
 }
+
+export function toRunSummaryDto(run) {
+  return {
+    ...toRunDto(run),
+    explanations: (run.explanationSnapshots ?? []).map((snapshot) => ({
+      explanationId: String(snapshot.explanationId),
+      title: snapshot.title,
+      version: snapshot.version ?? 1,
+      sequence: snapshot.sequence ?? 0,
+    })),
+    learners: (run.learnerSnapshots ?? []).map((snapshot) => ({
+      learnerId: String(snapshot.learnerId),
+      name: snapshot.name,
+    })),
+  };
+}
