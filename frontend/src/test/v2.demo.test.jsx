@@ -113,8 +113,6 @@ describe('V2 — guided demo (pages)', () => {
     renderApp('/demo');
     const title = await screen.findByLabelText(/Experiment name/, { selector: 'input' }, { timeout: 4000 });
     expect(title).toHaveValue(exampleExperimentValues('en').title);
-    expect(screen.getByText('Demo mode')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Exit demo' })).toBeInTheDocument();
     expect(isDemoActive()).toBe(true);
 
     // Pressing Next moves on to the explanations step with prepared explanations.
@@ -130,7 +128,19 @@ describe('V2 — guided demo (pages)', () => {
     renderApp('/demo', 'ar');
     const title = await screen.findByLabelText(/اسم التجربة/, { selector: 'input' }, { timeout: 4000 });
     expect(title).toHaveValue(exampleExperimentValues('ar').title);
-    expect(screen.getByText('وضع العرض التجريبي')).toBeInTheDocument();
+    expect(network).not.toHaveBeenCalled();
+  });
+
+  it('offers Exit demo in the workspace header instead of Sign out, and exiting clears the demo', async () => {
+    startDemo();
+    const assign = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, assign });
+    renderApp('/dashboard');
+    const exit = (await screen.findAllByRole('button', { name: 'Exit demo' }, { timeout: 4000 }))[0];
+    expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
+    fireEvent.click(exit);
+    expect(isDemoActive()).toBe(false);
+    expect(assign).toHaveBeenCalledWith('/');
     expect(network).not.toHaveBeenCalled();
   });
 });

@@ -20,7 +20,6 @@ import { useLocale } from '../i18n/LocaleContext.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { AtherMark } from '../components/AtherMark.jsx';
 import { experimentsApi } from '../api/experiments.api.js';
-import { DemoModeBar } from '../components/v2/DemoModeBar.jsx';
 import { endDemo } from '../demo/demoMode.js';
 
 function routeFamily(pathname) {
@@ -120,7 +119,6 @@ export function TeacherLayout() {
       >
         {t.skipToContent}
       </a>
-      <DemoModeBar />
 
       {isReport ? null : isExperimentJourney ? (
         <header className="experiment-journey-header">
@@ -226,7 +224,7 @@ export function TeacherLayout() {
               className={isDarkWorkspace ? 'teacher-dashboard-signout' : 'inline-flex items-center gap-1.5 rounded-lg border border-[#e2dfd6] bg-white px-3 py-1.5 text-sm font-medium text-[#142326] hover:border-[#c9c4b8] hover:bg-[#f6f5f0] disabled:opacity-60'}
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span>{signingOut ? t.nav.signingOut : t.nav.signOut}</span>
+              <span>{signingOut ? t.nav.signingOut : isDemo ? t.v2.demo.exit : t.nav.signOut}</span>
             </button>
           </div>
 
@@ -314,7 +312,7 @@ export function TeacherLayout() {
                 className={isDarkWorkspace ? 'teacher-dashboard-mobile-signout' : 'mt-2 inline-flex items-center gap-2.5 rounded-lg border border-[#e2dfd6] px-3 py-2.5 text-start text-sm font-medium text-[#142326] hover:bg-[#f6f5f0]'}
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
-                <span>{signingOut ? t.nav.signingOut : t.nav.signOut}</span>
+                <span>{signingOut ? t.nav.signingOut : isDemo ? t.v2.demo.exit : t.nav.signOut}</span>
               </button>
             </nav>
           </div>

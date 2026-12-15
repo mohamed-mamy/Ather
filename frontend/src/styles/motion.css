@@ -217,3 +217,147 @@
   50% { translate: 4% -3%; rotate: 6deg; }
   100% { translate: -3% 4%; rotate: -4deg; }
 }
+
+/* ======================================================================
+   Interaction layer v2 (driven by components/v2/MotionEffects.jsx).
+   JS only sets data attributes and custom properties; all styling lives here.
+   ====================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  /* ---------- scroll reveal ---------- */
+  html.ath-reveal-on :is(.landing-process, .landing-step, .landing-caveat, .dashboard-experiment-list > li, .dashboard-experiment-section, .report-surface, .recommendation-reference-card, .learner-evidence-reference-card, .learner-profile-reference-card, .evidence-grid > *, .ath-card):not([data-ath-in]) {
+    opacity: 0;
+    translate: 0 26px;
+    scale: .98;
+  }
+  /* Scroll reveal replaces the CSS entrance animation on these elements (both at once would fight). */
+  html.ath-reveal-on :is(.landing-process, .landing-step, .landing-caveat, .dashboard-experiment-list > li, .dashboard-experiment-section, .report-surface, .recommendation-reference-card, .learner-evidence-reference-card, .learner-profile-reference-card, .evidence-grid > *, .ath-card) { animation-name: none; }
+  html.ath-reveal-on :is(.landing-step, .dashboard-experiment-list > li, .recommendation-reference-card, .evidence-grid > *):nth-child(2)[data-ath-in] { transition-delay: .08s; }
+  html.ath-reveal-on :is(.landing-step, .dashboard-experiment-list > li, .recommendation-reference-card, .evidence-grid > *):nth-child(3)[data-ath-in] { transition-delay: .16s; }
+  html.ath-reveal-on :is(.landing-step, .dashboard-experiment-list > li, .recommendation-reference-card, .evidence-grid > *):nth-child(n+4)[data-ath-in] { transition-delay: .24s; }
+  html.ath-reveal-on [data-ath-in] {
+    transition: opacity .7s cubic-bezier(.2, .8, .2, 1), translate .7s cubic-bezier(.2, .8, .2, 1), scale .7s cubic-bezier(.2, .8, .2, 1);
+  }
+
+  /* ---------- 3D tilt that follows the pointer ---------- */
+  :is(.landing-step, .learner-reference-card, .recommendation-reference-card, .review-reference-card) {
+    transform: perspective(900px) rotateX(var(--ath-rx, 0deg)) rotateY(var(--ath-ry, 0deg));
+    transform-style: preserve-3d;
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1), translate .25s ease, box-shadow .25s ease, border-color .25s ease;
+    will-change: transform;
+  }
+
+  /* ---------- spotlight that follows the pointer inside cards ---------- */
+  :where(.learner-reference-card, .recommendation-reference-card, .review-reference-card, .dashboard-experiment-list > li, .report-surface, .learner-evidence-reference-card, .learner-profile-reference-card, .ath-card) { position: relative; }
+  :is(.learner-reference-card, .recommendation-reference-card, .review-reference-card, .dashboard-experiment-list > li, .report-surface, .learner-evidence-reference-card, .learner-profile-reference-card, .ath-card)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(260px circle at var(--ath-mx, 50%) var(--ath-my, 50%), rgba(45, 227, 235, .16), rgba(255, 209, 91, .05) 45%, transparent 70%);
+    opacity: 0;
+    transition: opacity .3s ease;
+  }
+  :is(.learner-reference-card, .recommendation-reference-card, .review-reference-card, .dashboard-experiment-list > li, .report-surface, .learner-evidence-reference-card, .learner-profile-reference-card, .ath-card):hover::after { opacity: 1; }
+
+  /* ---------- soft light that trails the cursor ---------- */
+  .ath-cursor-aura {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 560px;
+    height: 560px;
+    margin: -280px 0 0 -280px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 2;
+    background: radial-gradient(circle, rgba(45, 227, 235, .09) 0%, rgba(21, 157, 202, .05) 35%, transparent 70%);
+    mix-blend-mode: screen;
+    opacity: 0;
+    transition: opacity .6s ease;
+  }
+  .ath-cursor-aura[data-active='true'] { opacity: 1; }
+
+  /* ---------- click burst ---------- */
+  .ath-burst-layer { position: fixed; inset: 0; pointer-events: none; z-index: 9999; overflow: hidden; }
+  .ath-burst { position: absolute; width: 0; height: 0; }
+  .ath-burst::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: -6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid rgba(45, 227, 235, .9);
+    box-shadow: 0 0 14px rgba(45, 227, 235, .7);
+    animation: ath-m-burst-ring .6s cubic-bezier(.2, .8, .2, 1) forwards;
+  }
+  .ath-burst i {
+    position: absolute;
+    left: -2px;
+    top: -2px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--ath-gold, #ffd15b);
+    box-shadow: 0 0 8px rgba(255, 209, 91, .9);
+    transform: rotate(var(--a)) translateX(0);
+    animation: ath-m-spark .6s cubic-bezier(.2, .8, .2, 1) forwards;
+  }
+  .ath-burst i:nth-child(2n) { background: var(--ath-aqua, #2de3eb); box-shadow: 0 0 8px rgba(45, 227, 235, .9); }
+
+  /* ---------- reading progress along the top edge ---------- */
+  @supports (animation-timeline: scroll()) {
+    .ath-scroll-progress {
+      position: fixed;
+      top: 0;
+      inset-inline: 0;
+      height: 3px;
+      z-index: 9998;
+      pointer-events: none;
+      background: linear-gradient(90deg, var(--ath-aqua, #2de3eb), #8ff4ff 55%, var(--ath-gold, #ffd15b));
+      box-shadow: 0 0 12px rgba(45, 227, 235, .7);
+      transform-origin: 0 50%;
+      scale: 0 1;
+      animation: ath-m-progress linear both;
+      animation-timeline: scroll(root block);
+    }
+    [dir='rtl'] .ath-scroll-progress { transform-origin: 100% 50%; }
+  }
+
+  /* ---------- the next step always invites a click ---------- */
+  :is(.concept-next-step, .explanation-next-step, .learner-review-button, .review-run-button, .run-report-link):not(:disabled) {
+    animation: ath-m-invite 2.8s ease-in-out 1.2s infinite;
+  }
+
+  /* ---------- page headings shimmer like the landing hero ---------- */
+  :is(.concept-heading h1, .dashboard-heading h1) {
+    background: linear-gradient(100deg, currentColor 0%, currentColor 40%, #8ff4ff 50%, currentColor 60%, currentColor 100%);
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: ath-m-rise .7s cubic-bezier(.2, .8, .2, 1) backwards, ath-m-sheen 8s ease-in-out 1s infinite;
+  }
+
+  /* ---------- tabs and fill buttons respond to the pointer ---------- */
+  .ath-fill-btn:hover:not(:disabled) svg { animation: ath-m-wiggle .6s ease; }
+  .ath-tab:hover:not([aria-current='page']) svg { animation: ath-m-pop .45s ease; }
+}
+@media print {
+  html.ath-reveal-on :is(.landing-process, .landing-step, .landing-caveat, .dashboard-experiment-list > li, .dashboard-experiment-section, .report-surface, .recommendation-reference-card, .learner-evidence-reference-card, .learner-profile-reference-card, .evidence-grid > *, .ath-card) { opacity: 1 !important; translate: none !important; scale: none !important; }
+  .ath-cursor-aura, .ath-burst-layer, .ath-scroll-progress { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ath-cursor-aura, .ath-burst-layer, .ath-scroll-progress { display: none; }
+}
+
+@keyframes ath-m-burst-ring { to { scale: 4.2; opacity: 0; } }
+@keyframes ath-m-spark { 70% { opacity: 1; } to { transform: rotate(var(--a)) translateX(34px); opacity: 0; } }
+@keyframes ath-m-progress { to { scale: 1 1; } }
+@keyframes ath-m-invite {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(45, 227, 235, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(45, 227, 235, .14), 0 0 28px rgba(45, 227, 235, .35); }
+}
+@keyframes ath-m-wiggle { 0%, 100% { rotate: 0deg; } 25% { rotate: -14deg; } 60% { rotate: 12deg; } }

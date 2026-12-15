@@ -202,10 +202,7 @@ export const v2Messages = {
       loadingOther: 'Loading the other run…',
     },
     demo: {
-      badge: 'Demo mode',
-      banner: 'Demo mode — every step is pre-filled with prepared, illustrative data. No AI runs, no account is used and nothing is saved. Just press the next button at each step.',
       exit: 'Exit demo',
-      createAccount: 'Create a free account',
       starting: 'Preparing the guided demo…',
       runNote: 'Demo replay: the counts below come from the prepared records; no simulation is running.',
       backHome: 'ATHER home',
@@ -431,10 +428,7 @@ export const v2Messages = {
       loadingOther: 'جارٍ تحميل التشغيل الآخر…',
     },
     demo: {
-      badge: 'وضع العرض التجريبي',
-      banner: 'وضع العرض التجريبي — كل خطوة معبّأة مسبقًا ببيانات توضيحية مُعدّة. لا يعمل الذكاء الاصطناعي، ولا يُستخدم أي حساب، ولا يُحفظ شيء. فقط اضغط زر الانتقال في كل خطوة.',
       exit: 'الخروج من العرض',
-      createAccount: 'أنشئ حسابًا مجانيًا',
       starting: 'جارٍ تجهيز العرض الموجّه…',
       runNote: 'إعادة عرض تجريبية: الأعداد أدناه مأخوذة من السجلات المُعدّة مسبقًا؛ لا تجري أي محاكاة فعلية.',
       backHome: 'الصفحة الرئيسية لأثر',
