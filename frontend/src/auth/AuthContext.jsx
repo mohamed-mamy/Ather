@@ -6,12 +6,17 @@ import {
   getStoredCredential,
   setStoredCredential,
 } from './token-storage.js';
+import { demoUser, endDemo, isDemoActive, startDemo } from '../demo/demoMode.js';
+
+const currentLocale = () => (typeof document !== 'undefined' && document.documentElement.lang === 'ar' ? 'ar' : 'en');
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [status, setStatus] = useState('checking'); // 'checking' | 'authenticated' | 'unauthenticated'
   const [user, setUser] = useState(null);
+  const [demo, setDemo] = useState(() => isDemoActive());
+  const [sessionCheck, setSessionCheck] = useState(0);
 
   const clearSession = useCallback(() => {
     clearStoredCredential();
@@ -28,6 +33,14 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let active = true;
+    if (isDemoActive()) {
+      // Demo visitor: a local, illustrative identity. No credential is created or used.
+      setUser(demoUser(currentLocale()));
+      setStatus('authenticated');
+      setDemo(true);
+      return undefined;
+    }
+    setDemo(false);
     const credential = getStoredCredential();
 
     if (!credential) {
@@ -51,9 +64,29 @@ export function AuthProvider({ children }) {
     return () => {
       active = false;
     };
-  }, [clearSession]);
+  }, [clearSession, sessionCheck]);
+
+  const enterDemo = useCallback(() => {
+    startDemo();
+    setDemo(true);
+    setUser(demoUser(currentLocale()));
+    setStatus('authenticated');
+  }, []);
+
+  // Ends the demo and resumes the real session, if this browser had one.
+  const leaveDemo = useCallback(() => {
+    endDemo();
+    setDemo(false);
+    setUser(null);
+    setStatus(getStoredCredential() ? 'checking' : 'unauthenticated');
+    setSessionCheck((n) => n + 1);
+  }, []);
 
   const signIn = useCallback(async ({ email, password }) => {
+    if (isDemoActive()) {
+      endDemo();
+      setDemo(false);
+    }
     const result = await authApi.login({ email, password });
     setStoredCredential(result.credential);
     setUser(result.user);
@@ -62,6 +95,10 @@ export function AuthProvider({ children }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    if (isDemoActive()) {
+      leaveDemo();
+      return;
+    }
     try {
       if (getStoredCredential()) {
         await authApi.logout();
@@ -71,7 +108,7 @@ export function AuthProvider({ children }) {
     } finally {
       clearSession();
     }
-  }, [clearSession]);
+  }, [clearSession, leaveDemo]);
 
   const updateUser = useCallback((updatedTeacher) => {
     setUser(updatedTeacher);
@@ -83,12 +120,15 @@ export function AuthProvider({ children }) {
       user,
       isAuthenticated: status === 'authenticated' && Boolean(user),
       isChecking: status === 'checking',
+      isDemo: demo,
+      enterDemo,
+      leaveDemo,
       signIn,
       signOut,
       updateUser,
       clearSession,
     }),
-    [status, user, signIn, signOut, updateUser, clearSession]
+    [status, user, demo, enterDemo, leaveDemo, signIn, signOut, updateUser, clearSession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

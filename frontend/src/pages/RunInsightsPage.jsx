@@ -142,6 +142,7 @@ export function RunInsightsPage() {
   }
 
   const isMock = /mock provider/i.test(results.scientificCaveat ?? '');
+  const isDemo = Boolean(results.isDemo);
 
   return (
     <ContentLanguageProvider language={results.experimentSnapshot?.language} runId={results.runId}>
@@ -155,6 +156,7 @@ export function RunInsightsPage() {
       <div className="ath-stack">
         <ContentLanguageBar />
         {isMock ? <p className="ath-notice ath-notice--gold"><AlertTriangle aria-hidden="true" />{v.insights.mockNotice}</p> : null}
+        {isDemo ? <p className="ath-notice ath-notice--gold"><AlertTriangle aria-hidden="true" />{results.scientificCaveat}</p> : null}
         {tab === 'heatmap' || tab === 'xray' ? (
           <ExplanationPicker results={results} value={explanationId} onChange={setExplanationId} label={v.insights.explanationPicker} />
         ) : null}
@@ -164,6 +166,7 @@ export function RunInsightsPage() {
         {tab === 'xray' && explanationId ? (
           <XRayView
             key={explanationId}
+            mode={isDemo ? 'demo' : 'live'}
             results={results}
             explanationId={explanationId}
             errorMessage={(error) => mapApiErrorMessage(error, t)}

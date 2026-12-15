@@ -15,7 +15,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { aiApi } from '../api/ai.api.js';
 import { experimentsApi } from '../api/experiments.api.js';
 import { explanationsApi } from '../api/explanations.api.js';
@@ -86,9 +86,6 @@ export function ExplanationEditorPage() {
 
   const titleRef = useRef(null);
   const contentRef = useRef(null);
-  const location = useLocation();
-  // A template chosen in step 1 hands its starter explanation over through navigation state.
-  const templateExplanationRef = useRef(location.state?.templateExplanation ?? null);
 
   const loadAll = useCallback(async () => {
     setLoadStatus('loading');
@@ -111,17 +108,6 @@ export function ExplanationEditorPage() {
         setDraft(toEditorDraft(listRes.items[0]));
       } else {
         setSelectedId('new');
-        // Not cleared after use: StrictMode (dev) runs this load twice, and the template must
-        // survive both. It only applies while the experiment still has no saved explanation.
-        const template = templateExplanationRef.current;
-        if (template) {
-          setDraft({ ...emptyDraft(0), title: template.title ?? '', content: template.content ?? '', teachingMethod: template.teachingMethod ?? '' });
-          setIsDirty(true);
-          setFieldErrors({});
-          setFeedback({ variant: 'success', text: t.v2.wizard.templateExplanationReady });
-          setLoadStatus('ready');
-          return;
-        }
         setDraft(emptyDraft(0));
       }
       setIsDirty(false);
@@ -238,7 +224,6 @@ export function ExplanationEditorPage() {
     try {
       if (selectedId === 'new') {
         const created = await explanationsApi.create(id, payload);
-        templateExplanationRef.current = null;
         const nextList = [...explanations, created].sort(
           (a, b) => a.sequence - b.sequence || a.createdAt.localeCompare(b.createdAt)
         );

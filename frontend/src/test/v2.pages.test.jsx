@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../App.jsx';
 import { AuthProvider } from '../auth/AuthContext.jsx';
@@ -14,7 +14,7 @@ import { runsApi } from '../api/runs.api.js';
 import { reportsApi } from '../api/reports.api.js';
 import { aiApi } from '../api/ai.api.js';
 import { buildDemoDataset } from '../demo/demoData.js';
-import { DRAFT_TTL_MS, clearDraft, draftKey, readDraft, writeDraft } from '../utils/draftStorage.js';
+import { exampleExperimentValues } from '../demo/demoData.js';
 
 vi.mock('../api/auth.api.js', () => ({
   authApi: { register: vi.fn(), login: vi.fn(), logout: vi.fn(), me: vi.fn(), forgotPassword: vi.fn(), resetPassword: vi.fn() },
@@ -39,7 +39,6 @@ vi.mock('../api/ai.api.js', () => ({
 }));
 
 const TEACHER_A = { id: '675c1234567890abcdef0001', fullName: 'Teacher A', email: 'a@example.test' };
-const TEACHER_B = { id: '675c1234567890abcdef0002', fullName: 'Teacher B', email: 'b@example.test' };
 const EXP_ID = '675c00000000000000000001';
 
 function renderApp(path, { authenticated = true, locale = 'en' } = {}) {
@@ -58,82 +57,49 @@ function renderApp(path, { authenticated = true, locale = 'en' } = {}) {
   );
 }
 
-function allApiMocks() {
-  return [
-    ...Object.values(experimentsApi), ...Object.values(explanationsApi), ...Object.values(runsApi),
-    ...Object.values(reportsApi), ...Object.values(aiApi),
-  ];
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   authApi.me.mockResolvedValue(TEACHER_A);
 });
 
-describe('V2 — draft storage isolation', () => {
-  it('scopes drafts to the account id and never returns another account’s draft', () => {
-    writeDraft(TEACHER_A.id, 'new-experiment', { values: { title: 'Private A' } });
-    expect(readDraft(TEACHER_A.id, 'new-experiment').values.title).toBe('Private A');
-    expect(readDraft(TEACHER_B.id, 'new-experiment')).toBeNull();
-    expect(draftKey(null, 'new-experiment')).toBeNull();
-    expect(writeDraft(null, 'new-experiment', { values: {} })).toBeNull();
-  });
+describe('V2 — define experiment page', () => {
+  const example = exampleExperimentValues('en');
 
-  it('rejects records whose embedded owner does not match, and expires old drafts', () => {
-    window.localStorage.setItem(draftKey(TEACHER_B.id, 'new-experiment'), JSON.stringify({ userId: TEACHER_A.id, savedAt: Date.now(), values: {} }));
-    expect(readDraft(TEACHER_B.id, 'new-experiment')).toBeNull();
-    const old = Date.now() - DRAFT_TTL_MS - 1000;
-    writeDraft(TEACHER_A.id, 'new-experiment', { values: { title: 'Old' } }, old);
-    expect(readDraft(TEACHER_A.id, 'new-experiment')).toBeNull();
-    writeDraft(TEACHER_A.id, 'new-experiment', { values: { title: 'X' } });
-    clearDraft(TEACHER_A.id, 'new-experiment');
-    expect(readDraft(TEACHER_A.id, 'new-experiment')).toBeNull();
-  });
-});
-
-describe('V2 — experiment wizard', () => {
-  it('applies a template, autosaves per account, restores only for the same account, and hands the explanation to step 2', async () => {
-    const view = renderApp('/experiments/new');
-    fireEvent.click(await screen.findByRole('button', { name: /Equivalent fractions/ }));
-    expect(screen.getByLabelText(/Experiment name/)).toHaveValue('Equivalent fractions — rule vs. visual model');
-    expect(screen.getByText(/Template applied/)).toBeInTheDocument();
-    await waitFor(() => expect(readDraft(TEACHER_A.id, 'new-experiment')?.values.concept).toBe('Equivalent fractions'), { timeout: 3000 });
-    expect(screen.getByText('Draft saved on this device')).toBeInTheDocument();
-    view.unmount();
-
-    // Another account on the same browser does not see teacher A's draft.
-    authApi.me.mockResolvedValue(TEACHER_B);
-    const other = renderApp('/experiments/new');
-    expect(await screen.findByLabelText(/Experiment name/)).toHaveValue('');
-    expect(screen.queryByText(/We restored your unsaved draft/)).not.toBeInTheDocument();
-    other.unmount();
-
-    // The same account gets its draft back.
-    authApi.me.mockResolvedValue(TEACHER_A);
+  it('has no templates or drafts, and each Fill button fills only its own field', async () => {
     renderApp('/experiments/new');
-    expect(await screen.findByText(/We restored your unsaved draft/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Experiment name/)).toHaveValue('Equivalent fractions — rule vs. visual model');
+    const title = await screen.findByLabelText(/Experiment name/);
+    expect(title).toHaveValue('');
+    expect(screen.queryByText(/template/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Draft saved/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fill with an example: Experiment name' }));
+    expect(title).toHaveValue(example.title);
+    expect(screen.getByLabelText(/^Subject/)).toHaveValue('');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fill with an example: Subject' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fill with an example: Grade level' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fill with an example: Concept or topic' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fill with an example: Brief concept context' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fill with an example: Learning objectives' }));
+    expect(screen.getByLabelText(/^Subject/)).toHaveValue(example.subject);
+    expect(screen.getByLabelText(/Concept or topic/)).toHaveValue(example.concept);
+    expect(screen.getByLabelText(/Brief concept context/)).toHaveValue(example.description);
+    expect(screen.getByDisplayValue(example.learningObjectives[0])).toBeInTheDocument();
 
     experimentsApi.create.mockResolvedValue({ id: EXP_ID });
-    experimentsApi.getById.mockResolvedValue({ id: EXP_ID, title: 'Equivalent fractions — rule vs. visual model', status: 'Draft', lastRunAt: null, learningObjectives: ['x'], selectedLearners: [] });
+    experimentsApi.getById.mockResolvedValue({ id: EXP_ID, title: example.title, status: 'Draft', lastRunAt: null, learningObjectives: ['x'], selectedLearners: [] });
     explanationsApi.listByExperiment.mockResolvedValue({ items: [], meta: { page: 1, limit: 100, total: 0 } });
     fireEvent.click(screen.getByRole('button', { name: /Next: Add explanations/ }));
-
     await waitFor(() => expect(experimentsApi.create).toHaveBeenCalledTimes(1));
-    expect(experimentsApi.create.mock.calls[0][0]).toMatchObject({ language: 'en', concept: 'Equivalent fractions', learningObjectives: expect.arrayContaining([expect.stringMatching(/Distinguish/)]) });
-    expect(await screen.findByDisplayValue(/Draw two bars of the same length/)).toBeInTheDocument();
-    expect(screen.getByText(/template’s explanation was loaded/)).toBeInTheDocument();
-    expect(readDraft(TEACHER_A.id, 'new-experiment')).toBeNull();
+    const payload = experimentsApi.create.mock.calls[0][0];
+    expect(payload).toMatchObject({ title: example.title, concept: example.concept, learningObjectives: example.learningObjectives });
+    expect(payload).not.toHaveProperty('language');
   });
 
-  it('asks before a template overwrites typed values, and discard clears the draft', async () => {
-    renderApp('/experiments/new');
-    fireEvent.change(await screen.findByLabelText(/Experiment name/), { target: { value: 'My own title' } });
-    fireEvent.click(screen.getByRole('button', { name: /Photosynthesis/ }));
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    expect(screen.getByLabelText(/Experiment name/)).toHaveValue('My own title');
-    await waitFor(() => expect(readDraft(TEACHER_A.id, 'new-experiment')?.values.title).toBe('My own title'), { timeout: 3000 });
+  it('labels the Fill buttons in Arabic and fills Arabic examples', async () => {
+    renderApp('/experiments/new', { locale: 'ar' });
+    fireEvent.click(await screen.findByRole('button', { name: 'تعبئة تلقائية بمثال: اسم التجربة' }));
+    expect(screen.getByLabelText(/اسم التجربة/, { selector: 'input' })).toHaveValue(exampleExperimentValues('ar').title);
   });
 });
 
@@ -161,35 +127,6 @@ describe('V2 — run progress', () => {
     const bar = screen.getByRole('progressbar');
     expect(bar).not.toHaveAttribute('aria-valuenow');
     expect(bar).toHaveAttribute('aria-busy', 'true');
-  });
-});
-
-describe('V2 — instant demo', () => {
-  it('is reachable without an account, labelled illustrative, and makes no API call', async () => {
-    renderApp('/demo', { authenticated: false });
-    expect(await screen.findByText(/Illustrative, prerecorded dataset/, { selector: '[role="note"] span' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: /Equivalent fractions/ })).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('link', { name: /Virtual Classroom/ })[0]);
-    expect((await screen.findAllByText('Maya')).length).toBeGreaterThan(0);
-    expect(screen.getByText('Omar', { selector: '.ath-learner-card *' })).toBeInTheDocument();
-    for (const fn of allApiMocks()) expect(fn).not.toHaveBeenCalled();
-    expect(authApi.me).not.toHaveBeenCalled();
-  });
-
-  it('serves prerecorded X-Ray suggestions, marked as demo output, and keeps versions local', async () => {
-    renderApp('/demo/xray', { authenticated: false });
-    fireEvent.click(await screen.findByRole('button', { name: 'Suggest a targeted rewrite' }));
-    expect(await screen.findByText(/Prerecorded demo suggestion/, {}, { timeout: 3000 })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Save as new version' }));
-    expect(await screen.findByRole('button', { name: 'Run the experiment again' }, { timeout: 3000 })).toBeInTheDocument();
-    for (const fn of allApiMocks()) expect(fn).not.toHaveBeenCalled();
-  });
-
-  it('renders in Arabic RTL', async () => {
-    renderApp('/demo/heatmap', { authenticated: false, locale: 'ar' });
-    expect(await screen.findByRole('heading', { level: 1, name: /الكسور المتكافئة/ })).toBeInTheDocument();
-    expect(document.documentElement.getAttribute('dir')).toBe('rtl');
   });
 });
 
@@ -244,25 +181,6 @@ describe('V2 — run insights (authenticated)', () => {
 });
 
 describe('V2 — language consistency', () => {
-  it('stores the experiment language: defaults to the interface language and can be chosen explicitly', async () => {
-    const arView = renderApp('/experiments/new', { locale: 'ar' });
-    expect(await screen.findByLabelText('لغة التجربة')).toHaveValue('ar');
-    arView.unmount();
-
-    renderApp('/experiments/new');
-    const select = await screen.findByLabelText('Experiment language');
-    expect(select).toHaveValue('en');
-    fireEvent.click(await screen.findByRole('button', { name: /Equivalent fractions/ }));
-    expect(screen.getByLabelText('Experiment language')).toHaveValue('en');
-    fireEvent.change(screen.getByLabelText('Experiment language'), { target: { value: 'ar' } });
-    experimentsApi.create.mockResolvedValue({ id: EXP_ID });
-    experimentsApi.getById.mockResolvedValue({ id: EXP_ID, title: 'x', status: 'Draft', lastRunAt: null, learningObjectives: ['x'], selectedLearners: [] });
-    explanationsApi.listByExperiment.mockResolvedValue({ items: [], meta: { page: 1, limit: 100, total: 0 } });
-    fireEvent.click(screen.getByRole('button', { name: /Next: Add explanations/ }));
-    await waitFor(() => expect(experimentsApi.create).toHaveBeenCalledTimes(1));
-    expect(experimentsApi.create.mock.calls[0][0].language).toBe('ar');
-  });
-
   it('shows Arabic run content as generated in an English interface, with labelled translations on request', async () => {
     const demo = buildDemoDataset('ar');
     const results = { ...demo.results, experimentSnapshot: { ...demo.results.experimentSnapshot, language: 'ar' } };

@@ -309,3 +309,63 @@ html[dir='ltr'] .ath-pair-bar > i { transform-origin: left; }
 .ath-spin { display: inline-block; vertical-align: -2px; animation: ath-spin 1s linear infinite; }
 @keyframes ath-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .ath-spin { animation: none; } }
+
+/* ---------- per-field example fill ---------- */
+.ath-label-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ath-label-actions { display: inline-flex; align-items: center; gap: 8px; }
+.ath-fill-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 11px; border-radius: 999px; border: 1px solid rgba(45, 227, 235, .45); background: rgba(45, 227, 235, .08); color: var(--ath-aqua); font-size: 12.5px; font-weight: 650; cursor: pointer; transition: transform .18s ease, background .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.ath-fill-btn svg { width: 14px; height: 14px; transition: transform .35s ease; }
+.ath-fill-btn:hover { background: rgba(45, 227, 235, .16); border-color: var(--ath-aqua); box-shadow: 0 0 0 4px rgba(45, 227, 235, .1), 0 6px 18px rgba(45, 227, 235, .18); transform: translateY(-1px); }
+.ath-fill-btn:hover svg { transform: rotate(-18deg) scale(1.12); }
+.ath-fill-btn:active { transform: translateY(0) scale(.96); }
+.ath-fill-btn:focus-visible { outline: 2px solid var(--ath-aqua); outline-offset: 2px; }
+.ath-fill-btn:disabled { opacity: .5; cursor: not-allowed; }
+.ath-just-filled input, .ath-just-filled textarea { animation: ath-fill-flash 1s ease; }
+@keyframes ath-fill-flash { 0% { box-shadow: 0 0 0 0 rgba(45, 227, 235, .0); } 25% { box-shadow: 0 0 0 4px rgba(45, 227, 235, .45), 0 0 24px rgba(45, 227, 235, .35); border-color: var(--ath-aqua); } 100% { box-shadow: 0 0 0 0 rgba(45, 227, 235, 0); } }
+@media (prefers-reduced-motion: reduce) { .ath-just-filled input, .ath-just-filled textarea { animation: none; } .ath-fill-btn, .ath-fill-btn svg { transition: none; } }
+
+/* ---------- guided demo ---------- */
+.ath-demo-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px clamp(14px, 3vw, 32px); background: linear-gradient(90deg, rgba(255, 209, 91, .16), rgba(45, 227, 235, .12), rgba(255, 209, 91, .16)); background-size: 200% 100%; animation: ath-demo-shimmer 9s linear infinite; backdrop-filter: blur(10px); color: #f6ecd0; font-size: 13.5px; line-height: 1.5; }
+.ath-demo-bar p { margin: 0; flex: 1 1 320px; }
+.ath-demo-bar-badge { display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px; border-radius: 999px; background: var(--ath-gold); color: #1b1500; font-weight: 800; font-size: 12.5px; white-space: nowrap; box-shadow: 0 0 18px rgba(255, 209, 91, .45); }
+.ath-demo-bar-badge svg { width: 14px; height: 14px; animation: ath-twinkle 2.4s ease-in-out infinite; }
+.ath-demo-bar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ath-demo-bar-actions a, .ath-demo-bar-actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 13px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .28); background: rgba(3, 18, 32, .55); color: #e8f4ff; font-size: 13px; font-weight: 650; cursor: pointer; text-decoration: none; transition: transform .18s ease, border-color .18s ease, background .18s ease; }
+.ath-demo-bar-actions a.ath-demo-bar-cta { background: var(--ath-aqua); color: #021d2c; border-color: transparent; }
+.ath-demo-bar-actions a:hover, .ath-demo-bar-actions button:hover { transform: translateY(-1px); border-color: var(--ath-aqua); }
+.ath-demo-bar-actions svg { width: 15px; height: 15px; }
+.ath-demo-run-note { margin-top: 10px; color: var(--ath-gold); }
+.ath-demo-launch { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 22px; background: radial-gradient(circle at 50% 40%, #0b3550 0, #041526 60%); color: #d9ecff; font-size: 17px; }
+.ath-demo-launch p { margin: 0; animation: ath-pulse-text 1.4s ease-in-out infinite; }
+.ath-demo-launch-orb { position: relative; width: 112px; height: 112px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, rgba(45, 227, 235, .25), rgba(45, 227, 235, 0) 70%); animation: ath-orb 1.6s ease-in-out infinite; }
+.ath-demo-launch-orb::before, .ath-demo-launch-orb::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; border: 2px solid rgba(45, 227, 235, .45); border-top-color: var(--ath-gold); animation: ath-spin 1.4s linear infinite; }
+.ath-demo-launch-orb::after { inset: -24px; border-width: 1px; border-color: rgba(255, 209, 91, .35); border-bottom-color: var(--ath-aqua); animation-duration: 2.6s; animation-direction: reverse; }
+.ath-demo-launch-orb svg { width: 58px; height: 58px; }
+@keyframes ath-demo-shimmer { to { background-position: -200% 0; } }
+@keyframes ath-twinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.25) rotate(18deg); } }
+@keyframes ath-orb { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes ath-pulse-text { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
+
+/* ---------- page transitions ---------- */
+.ath-route-enter { animation: ath-route-in .5s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes ath-route-in { from { opacity: 0; transform: translateY(14px); filter: blur(3px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ath-demo-bar, .ath-demo-bar-badge svg, .ath-demo-launch p, .ath-demo-launch-orb, .ath-demo-launch-orb::before, .ath-demo-launch-orb::after, .ath-route-enter { animation: none; }
+}
+/* The objectives row positions its header buttons absolutely; keep the Fill and Add buttons side by side. */
+.concept-objectives > div:first-child .ath-label-actions { position: absolute; inset-inline-end: 0; top: 0; display: inline-flex; gap: 8px; }
+.concept-objectives > div:first-child .ath-label-actions button { position: static; }
+.concept-objectives > div:first-child .ath-label-actions .ath-fill-btn { color: var(--ath-aqua); border-color: rgba(45, 227, 235, .45); background: rgba(45, 227, 235, .08); }
+/* The demo bar floats at the bottom so it never covers the fixed top navigation. */
+.ath-demo-bar { position: fixed; top: auto; bottom: 12px; inset-inline: 12px; z-index: 70; border: 1px solid rgba(255, 209, 91, .5); border-radius: 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, .45), 0 0 30px rgba(255, 209, 91, .12); background-color: rgba(4, 21, 38, .88); }
+/* Room for the floating bar, in the layout's own background. */
+:has(> .ath-demo-bar) { padding-bottom: 104px; }
+@media (max-width: 640px) {
+  /* One compact row on phones: badge + actions; the explanation stays on wider screens. */
+  .ath-demo-bar { gap: 8px; padding: 8px 10px; bottom: 8px; inset-inline: 8px; flex-wrap: nowrap; }
+  .ath-demo-bar p { display: none; }
+  .ath-demo-bar-actions { margin-inline-start: auto; flex-wrap: nowrap; }
+  .ath-demo-bar-actions a, .ath-demo-bar-actions button { padding: 5px 10px; font-size: 12px; }
+  :has(> .ath-demo-bar) { padding-bottom: 72px; }
+}

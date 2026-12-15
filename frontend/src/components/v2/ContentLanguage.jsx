@@ -144,7 +144,7 @@ export function GeneratedText({ text }) {
       {translation ? (
         <span className="ath-translation" lang={locale} dir={dirFor(locale)} role="note">
           <span className="ath-translation-label">
-            {translation.generatedBy === 'mock' ? t.v2.contentLanguage.mockTranslationLabel : t.v2.contentLanguage.translationLabel}
+            {translation.generatedBy === 'mock' ? t.v2.contentLanguage.mockTranslationLabel : translation.generatedBy === 'demo' ? t.v2.contentLanguage.demoTranslationLabel : t.v2.contentLanguage.translationLabel}
           </span>
           {translation.text}
         </span>

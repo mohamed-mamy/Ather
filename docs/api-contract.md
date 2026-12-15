@@ -603,7 +603,7 @@ Request (strict): `{ "runId": "ObjectId", "targetLanguage": "ar" | "en", "items"
 
 ### 8.5 Language of generated content (V2)
 
-- Experiments accept an optional `language` (`ar` | `en`) on create and update; the response always includes `language` (inferred for older experiments). `GET /reports/{runId}` includes `language`; `GET /runs/{runId}/results` includes `experimentSnapshot.language`.
+- Experiments accept an optional `language` (`ar` | `en`) on create and update. When it is omitted, it is inferred from the experiment text on create, and again on an update that changes the text (title, subject, concept, description or objectives); an explicit value always wins. The response always includes `language` (inferred for older experiments). `GET /reports/{runId}` includes `language`; `GET /runs/{runId}/results` includes `experimentSnapshot.language`.
 - Every AI stage and teacher tool (§8.1–8.3) generates in the language frozen in the run snapshot, or the experiment's language for tools outside a run. The output is checked against the language: identifiers, enums, quoted spans and verbatim echoes of the request input are exempt. A mismatch is retried up to `AI_LANGUAGE_RETRIES` times (0–3, default 1) with a correction note, then fails with `502 AI_PROVIDER_ERROR` ("The AI response was not written in the experiment language. Please retry."). The run can then be retried (§7.3).
 - `Accept-Language: ar…` localizes catalogue data only (virtual learner profiles); any other value means English. It never changes an experiment's generated content.
 

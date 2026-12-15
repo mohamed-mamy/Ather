@@ -8,6 +8,7 @@ import { Recommendations } from '../pages/RecommendationsPage.jsx';
 import { InsightsTabs } from './v2/InsightsTabs.jsx';
 import { ContentLanguageBar, ContentLanguageProvider, GeneratedText } from './v2/ContentLanguage.jsx';
 import '../styles/report.css';
+import { AnimatedNumber } from './v2/Motion.jsx';
 
 export function ReportShell({ runId, report, section, learnerId }) {
   const { t, locale } = useLocale();
@@ -52,8 +53,8 @@ export function ReportShell({ runId, report, section, learnerId }) {
           <h3>{labels.summary.keyFindings}</h3>
           <p dir="auto">{findings[0] ? <GeneratedText text={findings[0]} /> : labels.noKeyInsight}</p>
           <dl>
-            <div><dt>{labels.summary.avgUnderstanding}</dt><dd>{summary.averageUnderstandingScore}/100</dd></div>
-            <div><dt>{labels.summary.avgApplication}</dt><dd>{summary.averageApplicationScore}/100</dd></div>
+            <div><dt>{labels.summary.avgUnderstanding}</dt><dd><AnimatedNumber value={summary.averageUnderstandingScore} suffix="/100" /></dd></div>
+            <div><dt>{labels.summary.avgApplication}</dt><dd><AnimatedNumber value={summary.averageApplicationScore} suffix="/100" /></dd></div>
           </dl>
         </section>
         <ExplanationComparison report={report} expanded={section === 'comparison'} findings={findings.slice(1)} />

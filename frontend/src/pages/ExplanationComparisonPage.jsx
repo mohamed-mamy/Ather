@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { GeneratedText } from '../components/v2/ContentLanguage.jsx';
+import { AnimatedNumber } from '../components/v2/Motion.jsx';
 
 function Evidence({ title, items }) {
   if (!items?.length) return null;
@@ -35,7 +36,7 @@ export function ExplanationComparison({ report, expanded, findings }) {
               <tr key={item.explanationId}>
                 <th scope="row"><bdi>{item.title}</bdi></th>
                 <td>
-                  <b>{item[metric] ?? '—'}{item[metric] != null && '%'}</b>
+                  <b>{item[metric] != null ? <AnimatedNumber value={item[metric]} suffix="%" duration={700} /> : '—'}</b>
                   <span aria-hidden="true"><i style={{ width: (item[metric] ?? 0) + '%' }} /></span>
                 </td>
               </tr>

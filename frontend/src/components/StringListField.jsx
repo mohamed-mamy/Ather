@@ -14,6 +14,7 @@ export function StringListField({
   hint,
   minItems = 0,
   multiline = false,
+  labelAction,
   className = '',
 }) {
   function handleItemChange(index, nextValue) {
@@ -46,6 +47,8 @@ export function StringListField({
           ) : null}
         </legend>
 
+        <span className="ath-label-actions">
+        {labelAction}
         <button
           type="button"
           onClick={handleAdd}
@@ -55,6 +58,7 @@ export function StringListField({
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{addLabel}</span>
         </button>
+        </span>
       </div>
 
       {hint && !error ? (

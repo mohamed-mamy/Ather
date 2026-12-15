@@ -583,6 +583,23 @@ describe('V2 language — end-to-end pipeline (mock provider)', () => {
     expect(inferred.status).toBe(201);
     expect(inferred.body.data.language).toBe('ar');
 
+    // With no explicit language, editing the text re-infers it; an explicit value wins.
+    const english = await request(app)
+      .put(`/api/v1/experiments/${inferred.body.data.id}`)
+      .set('Authorization', `Bearer ${teacher.token}`)
+      .send({ title: 'Refraction lab', concept: 'Refraction of light', description: 'Light bends at boundaries', learningObjectives: ['Explain refraction'] , subject: 'Physics' });
+    expect(english.body.data.language).toBe('en');
+    const explicit = await request(app)
+      .put(`/api/v1/experiments/${inferred.body.data.id}`)
+      .set('Authorization', `Bearer ${teacher.token}`)
+      .send({ title: 'Refraction lab 2', language: 'ar' });
+    expect(explicit.body.data.language).toBe('ar');
+    const untouched = await request(app)
+      .put(`/api/v1/experiments/${inferred.body.data.id}`)
+      .set('Authorization', `Bearer ${teacher.token}`)
+      .send({ educationLevel: 'Grade 9' });
+    expect(untouched.body.data.language).toBe('ar');
+
     const ar = await request(app).get('/api/v1/learners').set('Authorization', `Bearer ${teacher.token}`).set('Accept-Language', 'ar');
     const en = await request(app).get('/api/v1/learners').set('Authorization', `Bearer ${teacher.token}`).set('Accept-Language', 'en-US,en;q=0.9');
     expect(ar.body.data.map((l) => l.name)).toContain('متعلم اصطناعي ألفا');

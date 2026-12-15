@@ -3,6 +3,7 @@ import { Award, UserCheck } from 'lucide-react';
 import { AlertBanner } from '../components/AlertBanner.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { GeneratedText } from '../components/v2/ContentLanguage.jsx';
+import { AnimatedNumber } from '../components/v2/Motion.jsx';
 
 export function LearnerAnalysis({ report, initialLearnerId }) {
   const { t } = useLocale();
@@ -47,8 +48,8 @@ export function LearnerAnalysis({ report, initialLearnerId }) {
                 <span className="learner-virtual-badge">{t.reports.learnerAnalysis.virtualLearner}</span>
               </header>
               <div className="learner-profile-scores">
-                <article><span>{t.reports.learnerAnalysis.understandingScore}</span><strong>{averageOutcome('understandingLevel') ?? '—'}{averageOutcome('understandingLevel') !== null ? '%' : ''}</strong></article>
-                <article><span>{t.reports.learnerAnalysis.applicationScore}</span><strong>{averageOutcome('applicationLevel') ?? '—'}{averageOutcome('applicationLevel') !== null ? '%' : ''}</strong></article>
+                <article><span>{t.reports.learnerAnalysis.understandingScore}</span><strong>{averageOutcome('understandingLevel') !== null ? <AnimatedNumber value={averageOutcome('understandingLevel')} suffix="%" /> : '—'}</strong></article>
+                <article><span>{t.reports.learnerAnalysis.applicationScore}</span><strong>{averageOutcome('applicationLevel') !== null ? <AnimatedNumber value={averageOutcome('applicationLevel')} suffix="%" /> : '—'}</strong></article>
               </div>
               <div className="learner-profile-insight">
                 <h3>{t.reports.learnerAnalysis.profileInsight}</h3>

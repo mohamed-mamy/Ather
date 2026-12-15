@@ -21,6 +21,8 @@ import { Skeleton } from '../components/Skeleton.jsx';
 import { useLocale } from '../i18n/LocaleContext.jsx';
 import { NotFoundPage } from './NotFoundPage.jsx';
 import { RunProgress } from '../components/v2/RunProgress.jsx';
+import { isDemoActive } from '../demo/demoMode.js';
+import { Celebration } from '../components/v2/Motion.jsx';
 
 const ACTIVE_RUN_STATUSES = new Set([
   'Ready',
@@ -33,7 +35,10 @@ const ACTIVE_RUN_STATUSES = new Set([
 const DEFAULT_POLL_INTERVAL_MS = 3000;
 const MAX_BACKOFF_MS = 30000;
 
-export function RunStatusPage({ pollIntervalMs = DEFAULT_POLL_INTERVAL_MS }) {
+export function RunStatusPage({ pollIntervalMs: requestedPollMs = DEFAULT_POLL_INTERVAL_MS }) {
+  const isDemo = isDemoActive();
+  // The guided demo replays a prepared run in a few seconds, so it is checked more often.
+  const pollIntervalMs = isDemo ? Math.min(requestedPollMs, 700) : requestedPollMs;
   const { runId } = useParams();
   const location = useLocation();
   const { t } = useLocale();
@@ -50,6 +55,18 @@ export function RunStatusPage({ pollIntervalMs = DEFAULT_POLL_INTERVAL_MS }) {
   const [reconnecting, setReconnecting] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState('');
+  // Celebrate only when this page sees the run finish, not when opening a finished run.
+  const [celebrating, setCelebrating] = useState(false);
+  const lastStatusRef = useRef(null);
+  const runStatus = state.run?.status ?? null;
+  useEffect(() => {
+    const previous = lastStatusRef.current;
+    lastStatusRef.current = runStatus;
+    if (runStatus !== 'Completed' || !previous || !ACTIVE_RUN_STATUSES.has(previous)) return undefined;
+    setCelebrating(true);
+    const timer = setTimeout(() => setCelebrating(false), 2200);
+    return () => clearTimeout(timer);
+  }, [runStatus]);
 
   const mountedRef = useRef(true);
   const runRef = useRef(null);
@@ -321,7 +338,8 @@ export function RunStatusPage({ pollIntervalMs = DEFAULT_POLL_INTERVAL_MS }) {
                 <span>{t.runs.learnersLabel} <b>{run.learnerCount}</b></span>
               </div>
             </header>
-            <div role="status" className={`run-live-panel ${isActive && !reconnecting ? 'is-live' : ''} ${isFailed ? 'has-error' : ''}`}>
+            {celebrating ? <Celebration /> : null}
+            <div role="status" className={`run-live-panel ${isActive && !reconnecting ? 'is-live' : ''} ${isFailed ? 'has-error' : ''}${celebrating ? ' ath-complete-glow' : ''}`}>
               <span className="run-beacon" aria-hidden="true">
                 {reconnecting ? <RefreshCw /> : isActive ? <Settings /> : isFailed ? <AlertTriangle /> : <CheckCircle2 />}
               </span>
@@ -348,6 +366,7 @@ export function RunStatusPage({ pollIntervalMs = DEFAULT_POLL_INTERVAL_MS }) {
               })}
             </section>
             <RunProgress run={run} />
+            {isDemo ? <p className="ath-small ath-demo-run-note">{t.v2.demo.runNote}</p> : null}
             <p className="run-reference-footnote">
               {isCompleted ? t.runs.completedNoticeBody : isFailed ? t.runs.retrySavedWorkNote : t.runs.processingGatingNote}
             </p>

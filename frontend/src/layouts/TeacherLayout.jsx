@@ -20,10 +20,18 @@ import { useLocale } from '../i18n/LocaleContext.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { AtherMark } from '../components/AtherMark.jsx';
 import { experimentsApi } from '../api/experiments.api.js';
+import { DemoModeBar } from '../components/v2/DemoModeBar.jsx';
+import { endDemo } from '../demo/demoMode.js';
+
+function routeFamily(pathname) {
+  return pathname
+    .replace(/\/insights(?:\/[^/]+)?$/, '/insights')
+    .replace(/^(\/runs\/[^/]+)\/(?:results|comparison|recommendations|learners(?:\/[^/]+)?)$/, '$1/report');
+}
 
 export function TeacherLayout() {
   const { t, toggleLocale, dir } = useLocale();
-  const { user, signOut } = useAuth();
+  const { user, signOut, isDemo } = useAuth();
   const location = useLocation();
   const pathname = location.pathname;
   const isDashboard = pathname === '/dashboard';
@@ -94,6 +102,11 @@ export function TeacherLayout() {
 
   async function handleSignOut() {
     setSigningOut(true);
+    if (isDemo) {
+      endDemo();
+      window.location.assign('/');
+      return;
+    }
     await signOut();
     setSigningOut(false);
     navigate('/login', { replace: true });
@@ -107,6 +120,7 @@ export function TeacherLayout() {
       >
         {t.skipToContent}
       </a>
+      <DemoModeBar />
 
       {isReport ? null : isExperimentJourney ? (
         <header className="experiment-journey-header">
@@ -316,7 +330,11 @@ export function TeacherLayout() {
             </Link>
           </div>
         )}
-        <Outlet />
+        {/* Keyed by page (not by tab or report section) so each new page animates in
+            without remounting tab switches. */}
+        <div key={routeFamily(pathname)} className="ath-route-enter">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

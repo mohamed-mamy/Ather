@@ -339,6 +339,20 @@ function misconceptionsFor(c, explanationId, learnerKey) {
   return [];
 }
 
+/** Example values for the experiment form (fill buttons and the guided demo). */
+export function exampleExperimentValues(locale = 'en') {
+  const c = text[locale] ?? text.en;
+  return {
+    title: c.title,
+    subject: c.subject,
+    educationLevel: c.level,
+    concept: c.concept,
+    description: c.description,
+    learningObjectives: [...c.objectives],
+    prerequisites: [...c.prerequisites],
+  };
+}
+
 export function buildDemoDataset(locale = 'en') {
   const c = text[locale] ?? text.en;
   const answers = ANSWERS[locale] ?? ANSWERS.en;

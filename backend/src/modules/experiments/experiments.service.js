@@ -114,6 +114,17 @@ export function createExperimentsService() {
         }
       }
 
+      // Without an explicit language, the content language follows the teacher's text:
+      // editing the experiment text re-infers it for future runs (past runs keep their snapshot).
+      const textKeys = ['title', 'subject', 'concept', 'description', 'learningObjectives'];
+      if (allowedUpdates.language === undefined && textKeys.some((key) => allowedUpdates[key] !== undefined)) {
+        allowedUpdates.language = resolveExperimentLanguage({
+          ...experiment,
+          ...allowedUpdates,
+          language: undefined,
+        });
+      }
+
       if (updates.selectedLearners !== undefined) {
         allowedUpdates.selectedLearners = await validateAndDeduplicateLearners(
           updates.selectedLearners

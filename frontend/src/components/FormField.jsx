@@ -17,6 +17,7 @@ export const FormField = forwardRef(function FormField(
     placeholder,
     dir,
     trailingAction,
+    labelAction,
     className = '',
   },
   ref
@@ -25,19 +26,28 @@ export const FormField = forwardRef(function FormField(
   const hintId = `${id}-hint`;
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined;
 
+  const labelElement = (
+    <label
+      htmlFor={id}
+      className="block text-sm font-medium text-[#142326]"
+    >
+      {label}
+      {required ? (
+        <span className="ms-1 text-[#b3322c]" aria-hidden="true">
+          *
+        </span>
+      ) : null}
+    </label>
+  );
+
   return (
     <div className={`space-y-1.5 ${className}`}>
-      <label
-        htmlFor={id}
-        className="block text-sm font-medium text-[#142326]"
-      >
-        {label}
-        {required ? (
-          <span className="ms-1 text-[#b3322c]" aria-hidden="true">
-            *
-          </span>
-        ) : null}
-      </label>
+      {labelAction ? (
+        <div className="ath-label-row">
+          {labelElement}
+          {labelAction}
+        </div>
+      ) : labelElement}
 
       <div className="relative">
         <input

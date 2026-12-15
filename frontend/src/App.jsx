@@ -23,7 +23,7 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
 import { RunStatusPage } from './pages/RunStatusPage.jsx';
 import { ResultsDashboardPage } from './pages/ResultsDashboardPage.jsx';
 import { RunInsightsPage } from './pages/RunInsightsPage.jsx';
-import { DemoPage } from './pages/DemoPage.jsx';
+import { DemoStartPage } from './pages/DemoStartPage.jsx';
 import { ToastProvider } from './components/v2/Toast.jsx';
 
 export function AppRoutes() {
@@ -37,9 +37,9 @@ export function AppRoutes() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Route>
 
-      {/* Public, account-free illustrative demo. It never calls the API. */}
-      <Route path="/demo" element={<DemoPage />} />
-      <Route path="/demo/:tab" element={<DemoPage />} />
+      {/* Guided demo: the real experiment flow, answered in the browser from prepared data. */}
+      <Route path="/demo" element={<DemoStartPage />} />
+      <Route path="/demo/*" element={<DemoStartPage />} />
 
       <Route
         element={

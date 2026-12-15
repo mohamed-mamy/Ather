@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { getStoredCredential } from '../auth/token-storage.js';
+import { bypassesDemo, demoAdapter, isDemoActive } from '../demo/demoMode.js';
 
 export class ApiError extends Error {
   constructor({ status = 0, code = 'INTERNAL', message = 'Request failed.', fields = null }) {
@@ -29,6 +30,11 @@ export const httpClient = axios.create({
 });
 
 httpClient.interceptors.request.use((config) => {
+  // Guided demo: answered in the browser from prepared data; never sent to the server.
+  if (isDemoActive() && !bypassesDemo(config.url)) {
+    config.adapter = demoAdapter;
+    return config;
+  }
   // UI language (set by LocaleProvider on <html lang>). The API uses it only to localise
   // catalogue data such as virtual learner profiles, never an experiment's generated content.
   if (typeof document !== 'undefined' && document.documentElement?.lang) {

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
+import { Wand2 } from 'lucide-react';
 import { AlertBanner } from './AlertBanner.jsx';
 import { FormField } from './FormField.jsx';
 import { StringListField } from './StringListField.jsx';
@@ -16,11 +17,10 @@ export function ExperimentForm({
   onSubmit,
   onCancel,
   conceptStep = false,
-  onValuesChange,
-  fieldHelp,
+  fillExamples,
 }) {
-  const { t, locale } = useLocale();
-  const w = t.v2.wizard;
+  const { t } = useLocale();
+  const [filled, setFilled] = useState(null);
   const [values, setValues] = useState(() => ({
     title: initialValues?.title ?? '',
     subject: initialValues?.subject ?? '',
@@ -30,18 +30,11 @@ export function ExperimentForm({
     learningObjectives:
       initialValues?.learningObjectives?.length > 0 ? [...initialValues.learningObjectives] : [''],
     prerequisites: initialValues?.prerequisites ? [...initialValues.prerequisites] : [],
-    // Language of everything the AI generates for this experiment. Defaults to the UI language.
-    language: initialValues?.language === 'ar' || initialValues?.language === 'en' ? initialValues.language : locale,
   }));
   const [clientErrors, setClientErrors] = useState({});
   const fieldRefs = useRef({});
 
   const mergedErrors = { ...serverFieldErrors, ...clientErrors };
-  const onValuesChangeRef = useRef(onValuesChange);
-  onValuesChangeRef.current = onValuesChange;
-  useEffect(() => {
-    onValuesChangeRef.current?.(values);
-  }, [values]);
 
   function handleTextChange(event) {
     const { name, value } = event.target;
@@ -76,6 +69,36 @@ export function ExperimentForm({
       });
     }
   }
+
+  // Small per-field button that fills one field with an example value.
+  // Stable callback + memoised button: typing in a field does not re-render the seven buttons.
+  const fillField = useCallback((key) => {
+    const example = fillExamples?.[key];
+    if (example === undefined) return;
+    setValues((prev) => ({ ...prev, [key]: Array.isArray(example) ? [...example] : example }));
+    setClientErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    setFilled({ key, at: Date.now() });
+  }, [fillExamples]);
+
+  function fillButton(key, label) {
+    if (!conceptStep || !fillExamples || fillExamples[key] === undefined) return null;
+    return (
+      <FillButton
+        fieldKey={key}
+        onFill={fillField}
+        disabled={submitting}
+        text={t.experiments.fill}
+        description={`${t.experiments.fillAria} ${label}`}
+      />
+    );
+  }
+
+  const flashClass = (key) => (filled?.key === key ? ' ath-just-filled' : '');
 
   function focusFirstInvalid(errorsObj) {
     for (const key of TEXT_FIELDS) {
@@ -126,7 +149,6 @@ export function ExperimentForm({
       description: values.description.trim(),
       learningObjectives: cleanedObjectives,
       prerequisites: cleanedPrerequisites,
-      language: values.language,
     }, { intent: event.nativeEvent.submitter?.value ?? 'save' });
   }
 
@@ -169,12 +191,12 @@ export function ExperimentForm({
         id="experiment-title"
         name="title"
         label={t.experiments.fields.title}
-        className={conceptStep ? 'concept-title-field' : ''}
+        className={(conceptStep ? 'concept-title-field' : '') + flashClass('title')}
+        labelAction={fillButton('title', t.experiments.fields.title)}
         placeholder={conceptStep ? t.experiments.placeholders.title : undefined}
         value={values.title}
         onChange={handleTextChange}
         error={mergedErrors.title}
-        hint={fieldHelp?.title}
         required
         disabled={submitting}
       />
@@ -185,12 +207,12 @@ export function ExperimentForm({
           id="experiment-subject"
           name="subject"
           label={t.experiments.fields.subject}
-          className={conceptStep ? 'concept-subject-field' : ''}
+          className={(conceptStep ? 'concept-subject-field' : '') + flashClass('subject')}
+          labelAction={fillButton('subject', t.experiments.fields.subject)}
           placeholder={conceptStep ? t.experiments.placeholders.subject : undefined}
           value={values.subject}
           onChange={handleTextChange}
           error={mergedErrors.subject}
-          hint={fieldHelp?.subject}
           required
           disabled={submitting}
         />
@@ -200,34 +222,15 @@ export function ExperimentForm({
           id="experiment-educationLevel"
           name="educationLevel"
           label={t.experiments.fields.educationLevel}
-          className={conceptStep ? 'concept-level-field' : ''}
+          className={(conceptStep ? 'concept-level-field' : '') + flashClass('educationLevel')}
+          labelAction={fillButton('educationLevel', t.experiments.fields.educationLevel)}
           placeholder={conceptStep ? t.experiments.placeholders.educationLevel : undefined}
           value={values.educationLevel}
           onChange={handleTextChange}
           error={mergedErrors.educationLevel}
-          hint={fieldHelp?.educationLevel}
           required
           disabled={submitting}
         />
-      </div>
-
-      <div className={`space-y-1.5 ${conceptStep ? 'concept-language-field' : ''}`}>
-        <label htmlFor="experiment-language" className="block text-sm font-medium text-[#142326]">
-          {w.languageLabel}
-        </label>
-        <select
-          id="experiment-language"
-          name="language"
-          value={values.language}
-          onChange={(event) => setValues((prev) => ({ ...prev, language: event.target.value }))}
-          disabled={submitting}
-          aria-describedby="experiment-language-hint"
-          className={conceptStep ? 'ath-select' : 'block w-full rounded-lg border border-[#c9c4b8] bg-white px-3.5 py-2.5 text-sm text-[#142326]'}
-        >
-          <option value="ar">{w.languageOptions.ar}</option>
-          <option value="en">{w.languageOptions.en}</option>
-        </select>
-        <p id="experiment-language-hint" className={conceptStep ? 'ath-field-help' : 'text-xs text-[#44575a]'}>{w.languageHelp}</p>
       </div>
 
       <FormField
@@ -235,12 +238,12 @@ export function ExperimentForm({
         id="experiment-concept"
         name="concept"
         label={t.experiments.fields.concept}
-        className={conceptStep ? 'concept-topic-field' : ''}
+        className={(conceptStep ? 'concept-topic-field' : '') + flashClass('concept')}
+        labelAction={fillButton('concept', t.experiments.fields.concept)}
         placeholder={conceptStep ? t.experiments.placeholders.concept : undefined}
         value={values.concept}
         onChange={handleTextChange}
         error={mergedErrors.concept}
-        hint={fieldHelp?.concept}
         required
         disabled={submitting}
       />
@@ -257,16 +260,19 @@ export function ExperimentForm({
         minItems={1}
         disabled={submitting}
         error={mergedErrors.learningObjectives}
-        hint={fieldHelp?.objectives}
         multiline={conceptStep}
-        className={conceptStep ? 'concept-objectives' : ''}
+        className={(conceptStep ? 'concept-objectives' : '') + flashClass('learningObjectives')}
+        labelAction={fillButton('learningObjectives', t.experiments.fields.learningObjectives)}
       />
 
-      <div className={`space-y-1.5 ${conceptStep ? 'concept-description-field' : ''}`}>
-        <label htmlFor="experiment-description" className="block text-sm font-medium text-[#142326]">
-          {t.experiments.fields.description}
-          <span className="ms-1 text-[#b3322c]" aria-hidden="true">*</span>
-        </label>
+      <div className={`space-y-1.5 ${conceptStep ? 'concept-description-field' : ''}${flashClass('description')}`}>
+        <div className={conceptStep && fillExamples ? 'ath-label-row' : undefined}>
+          <label htmlFor="experiment-description" className="block text-sm font-medium text-[#142326]">
+            {t.experiments.fields.description}
+            <span className="ms-1 text-[#b3322c]" aria-hidden="true">*</span>
+          </label>
+          {fillButton('description', t.experiments.fields.description)}
+        </div>
         <textarea
           ref={(el) => (fieldRefs.current.description = el)}
           id="experiment-description"
@@ -277,7 +283,7 @@ export function ExperimentForm({
           required
           disabled={submitting}
           aria-invalid={Boolean(mergedErrors.description)}
-          aria-describedby={[fieldHelp?.description ? 'experiment-description-hint' : null, mergedErrors.description ? 'experiment-description-error' : null].filter(Boolean).join(' ') || undefined}
+          aria-describedby={mergedErrors.description ? 'experiment-description-error' : undefined}
           className={[
             'block w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-[#142326] transition-colors',
             conceptStep ? 'concept-textarea' : '',
@@ -287,9 +293,6 @@ export function ExperimentForm({
               : 'border-[#c9c4b8] hover:border-[#8f8a7d] focus:border-[#0d5c57]',
           ].join(' ')}
         />
-        {fieldHelp?.description && !mergedErrors.description ? (
-          <p id="experiment-description-hint" className="ath-field-help">{fieldHelp.description}</p>
-        ) : null}
         {mergedErrors.description ? (
           <p id="experiment-description-error" role="alert" className="text-xs font-medium text-[#b3322c]">
             {mergedErrors.description}
@@ -311,6 +314,8 @@ export function ExperimentForm({
           minItems={0}
           disabled={submitting}
           error={mergedErrors.prerequisites}
+          labelAction={fillButton('prerequisites', t.experiments.fields.prerequisites)}
+          className={flashClass('prerequisites')}
         />
       </details> : <StringListField
         idPrefix="experiment-prerequisites"
@@ -360,3 +365,13 @@ export function ExperimentForm({
     </form>
   );
 }
+
+const FillButton = memo(function FillButton({ fieldKey, onFill, disabled, text, description }) {
+  return (
+    <button type="button" className="ath-fill-btn" onClick={() => onFill(fieldKey)} disabled={disabled} title={description}>
+      <Wand2 aria-hidden="true" />
+      <span aria-hidden="true">{text}</span>
+      <span className="sr-only">{description}</span>
+    </button>
+  );
+});
